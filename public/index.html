@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSK 1 Flashcard</title>
+<style>
+  :root {
+    --bg: #f7f3ee; --card: #ffffff; --ink: #2a2522; --muted: #8a817a;
+    --line: #e6ddd3; --accent: #c8433a; --accent-soft: #fbe9e6;
+    --ok: #2f8a57; --ok-soft: #e3f4ea; --bad: #c8433a; --bad-soft: #fbe3e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1917; --card: #26221f; --ink: #f1ebe5; --muted: #a39a92;
+      --line: #3a342f; --accent: #e8665c; --accent-soft: #3a2422;
+      --ok: #5cc48a; --ok-soft: #1f3529; --bad: #ee7a70; --bad-soft: #3d2321;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; }
+  .label:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    padding: 7px 12px; border-radius: 999px; font-size: 14px; cursor: pointer;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode { text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink);
+    border-radius: 12px; padding: 10px 12px; cursor: pointer; font-size: 14px; }
+  .mode b { display: block; font-size: 15px; }
+  .mode small { color: var(--muted); }
+  .mode.on { border-color: var(--accent); background: var(--accent-soft); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 8px; cursor: pointer; }
+  .btn {
+    border: 0; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px;
+    padding: 12px 20px; border-radius: 12px; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .count { color: var(--muted); font-size: 14px; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+  .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 16px; }
+  .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .25s; }
+  .q { text-align: center; padding: 28px 12px 24px; }
+  .q .big { font-size: 64px; line-height: 1.15; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .q .mid { font-size: 28px; font-weight: 600; }
+  .q .hint { color: var(--muted); font-size: 14px; margin-top: 6px; min-height: 20px; }
+  .speak { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+  .opts { display: grid; gap: 10px; }
+  .opt {
+    display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 12px; padding: 14px; font-size: 17px; cursor: pointer;
+  }
+  .opt .k { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+  .opt.zh { font-size: 26px; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .opt:disabled { cursor: default; }
+  .fb { margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; display: none; }
+  .fb.show { display: block; }
+  .fb.ok { background: var(--ok-soft); }
+  .fb.bad { background: var(--bad-soft); }
+  .fb .w { font-size: 20px; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .next { margin-top: 14px; width: 100%; display: none; }
+  .next.show { display: block; }
+  .score { font-size: 48px; font-weight: 700; text-align: center; margin: 8px 0 0; }
+  .score + p { text-align: center; color: var(--muted); margin: 4px 0 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.zh { font-size: 20px; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; white-space: nowrap; }
+  .hidden { display: none; }
+  .kbd { color: var(--muted); font-size: 12px; text-align: center; margin-top: 12px; }
+
+  /* tabs */
+  .tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+  .tab { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 9px 8px; border-radius: 9px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .tab.on { background: var(--accent); color: #fff; }
+
+  /* terjemahan */
+  .ctx { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .prev { font-size: 15px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin-bottom: 14px; }
+  .prev .zh { font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .spk { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .sent { font-size: 30px; line-height: 1.4; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; margin-bottom: 16px; }
+  textarea, input[type=text], input[type=password] {
+    width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  textarea { min-height: 84px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .grade { margin-top: 14px; padding: 14px; border-radius: 12px; font-size: 15px; display: none; }
+  .grade.show { display: block; }
+  .grade.ok { background: var(--ok-soft); } .grade.mid { background: #fff4d6; } .grade.bad { background: var(--bad-soft); }
+  @media (prefers-color-scheme: dark) { .grade.mid { background: #3b321c; } }
+  .grade .sc { font-size: 22px; font-weight: 700; }
+  .grade .ref { margin-top: 8px; color: var(--muted); font-size: 14px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  details.set { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.set summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+  .btnrow { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btnrow .btn { flex: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HSK 1 <span>词语</span> Flashcard</h1>
+  <p class="sub">Latihan dari 新HSK教程 1</p>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="tabVocab">Kosakata</button>
+    <button class="tab" data-tab="tabTrans">Terjemahan Kalimat</button>
+  </div>
+
+  <div id="tabVocab">
+  <!-- SETUP -->
+  <div id="setup" class="panel">
+    <div class="label">Pelajaran</div>
+    <div class="chips" id="lessons"></div>
+
+    <div class="label">Mode</div>
+    <div class="modes" id="modes"></div>
+
+    <div class="label">Jumlah soal</div>
+    <div class="chips" id="sizes"></div>
+
+    <label class="check"><input type="checkbox" id="optNama"> Sertakan nama diri (北京, 中国, …)</label>
+    <label class="check"><input type="checkbox" id="optPinyin" checked> Tampilkan pinyin saat soal hanzi</label>
+
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="start">Mulai</button>
+      <span class="count" id="poolInfo"></span>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="hidden">
+    <div class="top"><span id="prog"></span><span id="live"></span></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="panel">
+      <div class="q">
+        <div id="prompt"></div>
+        <div class="hint" id="hint"></div>
+        <button class="speak" id="speak" title="Dengarkan">🔊 dengar</button>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button class="btn next" id="next">Lanjut →</button>
+    </div>
+    <div class="kbd">Tekan 1–4 untuk memilih, Enter untuk lanjut</div>
+    <div style="text-align:center;margin-top:12px"><button class="btn ghost" id="quit">Berhenti</button></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="hidden panel">
+    <div class="score" id="scoreTxt"></div>
+    <p id="scoreSub"></p>
+    <div class="row" style="justify-content:center;margin-bottom:16px">
+      <button class="btn" id="retryWrong">Ulangi yang salah</button>
+      <button class="btn ghost" id="again">Kembali ke menu</button>
+    </div>
+    <div id="wrongList"></div>
+  </div>
+  </div><!-- /tabVocab -->
+
+  <div id="tabTrans" class="hidden">
+    <!-- T SETUP -->
+    <div id="tSetup" class="panel">
+      <div class="label">Pelajaran</div>
+      <div class="chips" id="tLessons"></div>
+
+      <div class="label">Urutan</div>
+      <div class="chips" id="tOrders"></div>
+
+      <div class="label">Jumlah kalimat</div>
+      <div class="chips" id="tSizes"></div>
+
+      <label class="check"><input type="checkbox" id="tShowPrev" checked> Tampilkan kalimat sebelumnya sebagai konteks</label>
+
+      <div class="row" style="margin-top:20px">
+        <button class="btn" id="tStart">Mulai</button>
+        <span class="count" id="tInfo"></span>
+      </div>
+
+      <p class="note" id="tAiStatus" style="margin-top:14px">Memeriksa penilai AI…</p>
+    </div>
+
+    <!-- T QUIZ -->
+    <div id="tQuiz" class="hidden">
+      <div class="top"><span id="tProg"></span><span id="tLive"></span></div>
+      <div class="bar"><i id="tBar"></i></div>
+      <div class="panel">
+        <div class="ctx" id="tCtx"></div>
+        <div class="prev hidden" id="tPrev"></div>
+        <div class="spk" id="tSpk"></div>
+        <div class="sent" id="tSent"></div>
+        <button class="speak" id="tSpeak" style="margin:0 0 14px">🔊 dengar</button>
+        <textarea id="tAns" placeholder="Ketik terjemahan Bahasa Indonesia… (gaya peranakan boleh)"></textarea>
+        <div class="btnrow">
+          <button class="btn" id="tCheck">Periksa</button>
+          <button class="btn ghost" id="tSkip">Lewati / lihat jawaban</button>
+        </div>
+        <div class="grade" id="tGrade"></div>
+        <div class="btnrow hidden" id="tSelf">
+          <button class="btn ghost" data-self="100">✓ Saya benar</button>
+          <button class="btn ghost" data-self="50">≈ Hampir</button>
+          <button class="btn ghost" data-self="0">✗ Salah</button>
+        </div>
+        <button class="btn next" id="tNext">Lanjut →</button>
+      </div>
+      <div class="kbd">Ctrl+Enter untuk periksa, Enter untuk lanjut</div>
+      <div style="text-align:center;margin-top:12px"><button class="btn ghost" id="tQuit">Berhenti</button></div>
+    </div>
+
+    <!-- T RESULT -->
+    <div id="tResult" class="hidden panel">
+      <div class="score" id="tScore"></div>
+      <p id="tScoreSub"></p>
+      <div class="row" style="justify-content:center;margin-bottom:16px">
+        <button class="btn" id="tRetry">Ulangi yang kurang</button>
+        <button class="btn ghost" id="tAgain">Kembali ke menu</button>
+      </div>
+      <div id="tList"></div>
+    </div>
+  </div><!-- /tabTrans -->
+</div>
+
+<script>
+// Kosakata HSK 1 (新HSK教程 1 — 词语表 hlm. 122–128)
+// Format: hanzi | pinyin | pelajaran | arti (Bahasa Indonesia)
+// Pelajaran = pelajaran pertama kata itu muncul. "*" di buku = di luar silabus (ditandai luar:true).
+const RAW = `
+爱|ài|15|cinta; suka
+八|bā|4|delapan
+爸爸|bàba|4|ayah
+吧|ba|7|partikel ajakan/dugaan ("yuk", "kan?")
+白天|báitiān|9|siang hari
+百|bǎi|4|seratus
+半|bàn|7|setengah
+包子|bāozi|6|bakpao
+杯|bēi|13|gelas (kata bantu bilangan)
+杯子|bēizi|10|gelas; cangkir
+本|běn|9|kata bantu bilangan untuk buku
+边|biān|9|sisi; samping
+病|bìng|12|penyakit; sakit
+*病人|bìngrén|8|pasien; orang sakit
+不客气|bú kèqi|1|sama-sama; jangan sungkan
+不要|búyào|14|jangan
+不|bù|2|tidak
+菜|cài|5|sayur; masakan; lauk
+茶|chá|13|teh
+唱|chàng|9|menyanyi
+超市|chāoshì|6|supermarket
+车|chē|11|mobil; kendaraan
+吃|chī|6|makan
+出租车|chūzūchē|6|taksi
+穿|chuān|10|memakai (baju)
+打电话|dǎ diànhuà|13|menelepon
+大|dà|4|besar; (umur) tua
+大家|dàjiā|1|semuanya; semua orang
+大学|dàxué|11|universitas
+大学生|dàxuéshēng|11|mahasiswa
+到|dào|8|tiba; sampai ke
+的|de|3|partikel kepemilikan ("-nya", "milik")
+弟弟|dìdi|11|adik laki-laki
+第|dì|9|ke- (urutan)
+点|diǎn|7|jam (pukul); titik
+电话|diànhuà|6|telepon
+电脑|diànnǎo|5|komputer
+电视|diànshì|9|televisi
+电影|diànyǐng|7|film
+电影院|diànyǐngyuàn|7|bioskop
+店|diàn|7|toko
+东西|dōngxi|6|barang; benda
+都|dōu|14|semua; sama-sama
+读|dú|11|membaca (bersuara)
+读书|dúshū|9|membaca buku; bersekolah
+对|duì|3|benar; terhadap
+对不起|duìbuqǐ|2|maaf
+多|duō|4|banyak
+多少|duōshao|4|berapa (jumlah banyak)
+儿子|érzi|4|anak laki-laki
+二|èr|4|dua
+饭|fàn|8|nasi; makanan
+饭店|fàndiàn|11|hotel; restoran
+房间|fángjiān|8|kamar
+飞机|fēijī|15|pesawat terbang
+非常|fēicháng|6|sangat; sekali
+分|fēn|7|menit; sen (1/100 yuan)
+分钟|fēnzhōng|7|menit (durasi)
+*服务员|fúwùyuán|13|pelayan
+高兴|gāoxìng|2|senang; gembira
+哥哥|gēge|4|kakak laki-laki
+歌|gē|9|lagu
+个|gè|4|kata bantu bilangan umum
+给|gěi|13|memberi; untuk
+工作|gōngzuò|3|bekerja; pekerjaan
+公司|gōngsī|12|perusahaan
+狗|gǒu|9|anjing
+贵|guì|10|mahal
+国|guó|3|negara
+还|hái|3|masih; juga
+孩子|háizi|4|anak-anak
+好|hǎo|1|baik; bagus
+好吃|hǎochī|6|enak (makanan)
+好看|hǎokàn|5|cantik; bagus dilihat
+好听|hǎotīng|9|merdu; enak didengar
+好玩儿|hǎowánr|15|seru; menyenangkan
+号|hào|5|tanggal; nomor
+喝|hē|12|minum
+和|hé|4|dan; dengan
+很|hěn|2|sangat
+后|hòu|7|belakang; setelah
+回|huí|12|kembali; pulang
+会|huì|5|bisa (karena belajar)
+火车|huǒchē|14|kereta api
+*机场|jīchǎng|15|bandara
+鸡蛋|jīdàn|13|telur ayam
+几|jǐ|4|berapa (jumlah kecil)
+家|jiā|4|rumah; keluarga
+家人|jiārén|15|anggota keluarga
+见|jiàn|7|bertemu; melihat
+件|jiàn|10|kata bantu bilangan untuk baju/urusan
+饺子|jiǎozi|5|pangsit (jiaozi)
+叫|jiào|2|bernama; memanggil
+*接|jiē|15|menjemput
+姐姐|jiějie|3|kakak perempuan
+*斤|jīn|10|jin (satuan berat, ½ kg)
+今年|jīnnián|4|tahun ini
+今天|jīntiān|5|hari ini
+九|jiǔ|4|sembilan
+觉得|juéde|12|merasa; menurut (saya)
+开|kāi|14|membuka; menyalakan
+开车|kāichē|11|menyetir mobil
+看|kàn|7|melihat; menonton
+看病|kànbìng|12|berobat ke dokter
+看见|kànjiàn|8|melihat (terlihat)
+可以|kěyǐ|13|boleh; bisa
+课|kè|7|pelajaran; kelas
+口|kǒu|4|kata bantu bilangan anggota keluarga; mulut
+块|kuài|10|yuan (lisan); potong
+来|lái|12|datang
+老师|lǎoshī|1|guru
+了|le|12|partikel perubahan/selesai
+冷|lěng|12|dingin
+里|lǐ|7|dalam
+两|liǎng|4|dua (untuk jumlah)
+零|líng|4|nol
+六|liù|4|enam
+妈妈|māma|4|ibu
+吗|ma|3|partikel tanya (ya/tidak)
+买|mǎi|6|membeli
+卖|mài|13|menjual
+忙|máng|3|sibuk
+猫|māo|8|kucing
+没|méi|8|tidak (punya/sudah)
+没关系|méi guānxi|2|tidak apa-apa
+没事|méishì|2|tidak masalah; tidak ada urusan
+没有|méiyǒu|4|tidak punya; tidak ada
+妹妹|mèimei|4|adik perempuan
+们|men|1|akhiran jamak (orang)
+米饭|mǐfàn|6|nasi putih
+面包|miànbāo|13|roti
+面条儿|miàntiáor|5|mi
+名字|míngzi|2|nama
+明年|míngnián|14|tahun depan
+明天|míngtiān|6|besok
+哪|nǎ|3|yang mana
+哪个|nǎge|15|yang mana (satu)
+哪里|nǎlǐ|11|di mana
+哪儿|nǎr|6|di mana (lisan)
+哪些|nǎxiē|14|yang mana saja
+那|nà|9|itu
+那边|nàbiān|6|sebelah sana
+那个|nàge|9|yang itu
+那里|nàlǐ|11|di sana
+那儿|nàr|10|di sana (lisan)
+那些|nàxiē|10|itu semua; yang-yang itu
+男|nán|10|laki-laki
+男朋友|nánpéngyou|15|pacar laki-laki
+呢|ne|4|partikel tanya ("bagaimana dengan…?")
+能|néng|8|dapat; mampu
+你|nǐ|2|kamu
+你好|nǐ hǎo|1|halo
+你们|nǐmen|1|kalian
+年|nián|15|tahun
+您|nín|1|Anda (hormat)
+牛奶|niúnǎi|6|susu sapi
+女|nǚ|10|perempuan
+女儿|nǚ'ér|4|anak perempuan
+女朋友|nǚpéngyou|3|pacar perempuan
+女士|nǚshì|13|nyonya; ibu (sapaan)
+朋友|péngyou|9|teman
+便宜|piányi|10|murah
+漂亮|piàoliang|8|cantik
+苹果|píngguǒ|10|apel
+七|qī|4|tujuh
+起床|qǐchuáng|11|bangun tidur
+千|qiān|4|seribu
+前|qián|8|depan; sebelum
+前边|qiánbian|9|sebelah depan
+钱|qián|10|uang
+请|qǐng|13|silakan; mentraktir
+请问|qǐngwèn|2|permisi, numpang tanya
+去|qù|6|pergi
+去年|qùnián|15|tahun lalu
+热|rè|12|panas
+人|rén|3|orang
+认识|rènshi|2|kenal
+日|rì|5|hari; tanggal
+三|sān|4|tiga
+商店|shāngdiàn|10|toko
+上|shàng|9|atas; naik
+上班|shàngbān|7|masuk kerja
+上课|shàngkè|7|masuk kelas; mulai pelajaran
+上午|shàngwǔ|7|pagi (sebelum siang)
+上学|shàngxué|14|pergi sekolah
+少|shǎo|10|sedikit
+谁|shéi|3|siapa
+什么|shénme|2|apa
+生病|shēngbìng|12|jatuh sakit
+十|shí|4|sepuluh
+时候|shíhou|11|waktu; saat
+时间|shíjiān|15|waktu (durasi)
+事|shì|7|urusan; hal
+是|shì|2|adalah
+手机|shǒujī|6|ponsel
+*售货员|shòuhuòyuán|10|pramuniaga
+书|shū|9|buku
+书店|shūdiàn|8|toko buku
+水|shuǐ|12|air
+水果|shuǐguǒ|10|buah-buahan
+睡|shuì|11|tidur
+睡觉|shuìjiào|11|tidur (pergi tidur)
+说|shuō|11|berbicara; berkata
+说话|shuōhuà|14|bercakap-cakap
+四|sì|4|empat
+岁|suì|4|tahun (umur)
+他|tā|4|dia (laki-laki)
+他们|tāmen|14|mereka (laki-laki/campur)
+它|tā|5|ia (benda/hewan)
+它们|tāmen|14|mereka (benda/hewan)
+她|tā|3|dia (perempuan)
+她们|tāmen|14|mereka (perempuan)
+太|tài|3|terlalu
+天|tiān|12|hari; langit
+天气|tiānqì|12|cuaca
+听|tīng|14|mendengar
+听见|tīngjiàn|14|mendengar (terdengar)
+同学|tóngxué|1|teman sekelas
+外|wài|8|luar
+外边|wàibian|9|sebelah luar
+玩|wán|9|bermain
+晚|wǎn|14|malam; terlambat
+晚饭|wǎnfàn|6|makan malam
+晚上|wǎnshang|7|malam hari
+喂|wèi|3|halo (di telepon)
+问|wèn|11|bertanya
+问题|wèntí|13|pertanyaan; masalah
+我|wǒ|2|saya
+我们|wǒmen|3|kami; kita
+五|wǔ|4|lima
+午饭|wǔfàn|8|makan siang
+喜欢|xǐhuan|5|suka
+下|xià|8|bawah; turun
+下班|xiàbān|5|pulang kerja
+下课|xiàkè|7|selesai kelas
+下午|xiàwǔ|7|sore (siang–sore)
+下雨|xià yǔ|12|hujan turun
+先生|xiānsheng|13|tuan; bapak (sapaan)
+现在|xiànzài|7|sekarang
+想|xiǎng|3|ingin; berpikir; rindu
+小|xiǎo|8|kecil
+小朋友|xiǎopéngyǒu|11|anak kecil (sapaan)
+小时|xiǎoshí|15|jam (durasi)
+小学|xiǎoxué|14|sekolah dasar
+小学生|xiǎoxuéshēng|14|murid SD
+些|xiē|6|beberapa
+写|xiě|14|menulis
+谢谢|xièxie|1|terima kasih
+新|xīn|5|baru
+星期|xīngqī|5|minggu (pekan)
+星期日|Xīngqīrì|5|hari Minggu (formal)
+星期天|Xīngqītiān|5|hari Minggu
+休息|xiūxi|5|istirahat
+学|xué|11|belajar
+学生|xuéshēng|1|murid; pelajar
+学习|xuéxí|9|belajar; mempelajari
+学校|xuéxiào|8|sekolah
+雪|xuě|12|salju
+*药|yào|12|obat
+要|yào|11|mau; perlu; akan
+也|yě|2|juga
+一|yī|4|satu
+一半|yíbàn|13|separuh
+一下|yíxià|13|sebentar; sekali (coba)
+一点儿|yìdiǎnr|12|sedikit
+一些|yìxiē|5|beberapa; sejumlah
+衣服|yīfu|10|pakaian
+*医|yī|11|medis; pengobatan
+医生|yīshēng|8|dokter
+医院|yīyuàn|7|rumah sakit
+椅子|yǐzi|9|kursi
+有|yǒu|4|punya; ada
+有的|yǒude|14|sebagian; ada yang
+有点儿|yǒudiǎnr|12|agak; sedikit (negatif)
+有些|yǒuxiē|14|ada beberapa; sebagian
+雨|yǔ|12|hujan
+元|yuán|10|yuan (mata uang)
+月|yuè|5|bulan
+再|zài|12|lagi (akan datang)
+再见|zàijiàn|1|sampai jumpa
+在|zài|7|di; sedang
+早|zǎo|15|pagi; awal; selamat pagi
+早饭|zǎofàn|13|sarapan
+早上|zǎoshang|7|pagi hari
+怎么|zěnme|6|bagaimana (caranya)
+怎么样|zěnmeyàng|10|bagaimana (keadaannya)
+找|zhǎo|11|mencari
+这|zhè|3|ini
+这边|zhèbiān|10|sebelah sini
+这个|zhège|13|yang ini
+这里|zhèlǐ|12|di sini
+这儿|zhèr|10|di sini (lisan)
+这些|zhèxiē|10|ini semua; yang-yang ini
+真|zhēn|5|sungguh; benar-benar
+正在|zhèngzài|11|sedang (berlangsung)
+只|zhī|8|ekor (kata bantu bilangan hewan)
+知道|zhīdào|11|tahu
+中午|zhōngwǔ|14|tengah hari
+中学|zhōngxué|14|sekolah menengah
+中学生|zhōngxuéshēng|14|murid sekolah menengah
+住|zhù|15|tinggal
+桌子|zhuōzi|8|meja
+字|zì|14|huruf; karakter
+昨天|zuótiān|11|kemarin
+坐|zuò|6|duduk; naik (kendaraan)
+做|zuò|5|membuat; melakukan
+做饭|zuò fàn|5|memasak
+#北京|Běijīng|15|Beijing
+#大兴机场|Dàxīng Jīchǎng|15|Bandara Daxing
+#法国|Fǎguó|3|Prancis
+#汉语|Hànyǔ|14|bahasa Mandarin
+#汉字|Hànzì|14|aksara Tionghoa
+#胡医生|Hú yīshēng|8|Dokter Hu
+#泰国|Tàiguó|3|Thailand
+#王老师|Wáng lǎoshī|1|Guru Wang
+#西安|Xī'ān|15|Xi'an
+#西安饭店|Xī'ān Fàndiàn|6|Hotel Xi'an
+#中国|Zhōngguó|3|Tiongkok
+#中文|Zhōngwén|3|bahasa Tionghoa
+`;
+
+const VOCAB = RAW.trim().split("\n").map((line) => {
+  let [h, pinyin, lesson, arti] = line.split("|");
+  const luar = h.startsWith("*");
+  const nama = h.startsWith("#");
+  h = h.replace(/^[*#]/, "");
+  return { hanzi: h, pinyin, lesson: +lesson, arti, luar, nama };
+});
+</script>
+<script>
+const MODES = [
+  { id: "h2a", t: "汉字 → Arti", s: "Lihat hanzi, pilih artinya" },
+  { id: "a2h", t: "Arti → 汉字", s: "Lihat arti, pilih hanzi" },
+  { id: "h2p", t: "汉字 → Pinyin", s: "Lihat hanzi, pilih pinyin" },
+  { id: "p2h", t: "Pinyin → 汉字", s: "Lihat pinyin, pilih hanzi" },
+];
+const SIZES = [10, 20, 30, 50, "Semua"];
+const $ = (id) => document.getElementById(id);
+
+const store = {
+  mem: {},
+  get(k, d) {
+    if (k in this.mem) return this.mem[k];
+    try { const v = localStorage.getItem("hsk1fc_" + k); return v ? JSON.parse(v) : d; } catch { return d; }
+  },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem("hsk1fc_" + k, JSON.stringify(v)); } catch {} },
+};
+
+let lessonsOn = new Set(store.get("lessons", [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]));
+let mode = store.get("mode", "h2a");
+let size = store.get("size", 20);
+
+// ---------- setup UI ----------
+function renderSetup() {
+  const L = $("lessons"); L.innerHTML = "";
+  const all = document.createElement("button");
+  all.className = "chip" + (lessonsOn.size === 15 ? " on" : "");
+  all.textContent = "Semua";
+  all.onclick = () => { lessonsOn = lessonsOn.size === 15 ? new Set() : new Set([...Array(15)].map((_, i) => i + 1)); renderSetup(); };
+  L.appendChild(all);
+  for (let i = 1; i <= 15; i++) {
+    const b = document.createElement("button");
+    b.className = "chip" + (lessonsOn.has(i) ? " on" : "");
+    b.textContent = i;
+    b.onclick = () => { lessonsOn.has(i) ? lessonsOn.delete(i) : lessonsOn.add(i); renderSetup(); };
+    L.appendChild(b);
+  }
+  const M = $("modes"); M.innerHTML = "";
+  MODES.forEach((m) => {
+    const b = document.createElement("button");
+    b.className = "mode" + (mode === m.id ? " on" : "");
+    b.innerHTML = `<b>${m.t}</b><small>${m.s}</small>`;
+    b.onclick = () => { mode = m.id; renderSetup(); };
+    M.appendChild(b);
+  });
+  const S = $("sizes"); S.innerHTML = "";
+  SIZES.forEach((n) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (size === n ? " on" : "");
+    b.textContent = n;
+    b.onclick = () => { size = n; renderSetup(); };
+    S.appendChild(b);
+  });
+  const n = pool().length;
+  $("poolInfo").textContent = `${n} kata tersedia`;
+  $("start").disabled = n < 4;
+  store.set("lessons", [...lessonsOn]); store.set("mode", mode); store.set("size", size);
+}
+$("optNama").onchange = renderSetup;
+
+function pool() {
+  const nama = $("optNama").checked;
+  return VOCAB.filter((w) => lessonsOn.has(w.lesson) && (nama || !w.nama));
+}
+
+// ---------- quiz ----------
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const answerField = () => ({ h2a: "arti", a2h: "hanzi", h2p: "pinyin", p2h: "hanzi" })[mode];
+const promptField = () => ({ h2a: "hanzi", a2h: "arti", h2p: "hanzi", p2h: "pinyin" })[mode];
+
+let queue = [], idx = 0, correct = 0, wrong = [], current = null, answered = false;
+
+function startQuiz(words) {
+  queue = words; idx = 0; correct = 0; wrong = [];
+  show("quiz"); nextQ();
+}
+
+function buildOptions(word) {
+  const f = answerField();
+  // distractors: prefer same lesson range, never same answer text, never same prompt text
+  const pf = promptField();
+  const candidates = shuffle(VOCAB.filter((w) =>
+    w !== word && w[f] !== word[f] && w[pf] !== word[pf] && w.nama === word.nama &&
+    // hindari kata yang artinya identik (mis. 那里/那儿) agar tidak ambigu
+    w.arti !== word.arti && w.pinyin.toLowerCase() !== word.pinyin.toLowerCase()
+  ));
+  // prefer similar length for hanzi answers so it's not trivially guessable
+  const near = candidates.filter((w) => f !== "hanzi" || Math.abs(w.hanzi.length - word.hanzi.length) <= 1);
+  const picks = [];
+  const seen = new Set([word[f]]);
+  for (const w of near.concat(candidates)) {
+    if (picks.length === 3) break;
+    if (seen.has(w[f])) continue;
+    seen.add(w[f]); picks.push(w);
+  }
+  return shuffle([word, ...picks]);
+}
+
+function nextQ() {
+  if (idx >= queue.length) return finish();
+  answered = false;
+  current = queue[idx];
+  const pf = promptField(), f = answerField();
+  $("prog").textContent = `Soal ${idx + 1} / ${queue.length}`;
+  $("live").textContent = `✓ ${correct}   ✗ ${wrong.length}`;
+  $("barFill").style.width = (idx / queue.length * 100) + "%";
+  $("prompt").innerHTML = pf === "hanzi" ? `<div class="big">${current.hanzi}</div>` : `<div class="mid">${current[pf]}</div>`;
+  $("hint").textContent = (mode === "h2a" && $("optPinyin").checked) ? current.pinyin : `Pelajaran ${current.lesson}`;
+  $("speak").style.display = (pf === "arti") ? "none" : "";
+  const O = $("opts"); O.innerHTML = "";
+  buildOptions(current).forEach((w, i) => {
+    const b = document.createElement("button");
+    b.className = "opt" + (f === "hanzi" ? " zh" : "");
+    b.innerHTML = `<span class="k">${i + 1}</span><span>${w[f]}</span>`;
+    b.onclick = () => choose(b, w);
+    b._w = w;
+    O.appendChild(b);
+  });
+  $("fb").className = "fb"; $("next").className = "btn next";
+}
+
+function choose(btn, w) {
+  if (answered) return;
+  answered = true;
+  const ok = w === current;
+  [...$("opts").children].forEach((b) => {
+    b.disabled = true;
+    if (b._w === current) b.classList.add("ok");
+  });
+  if (ok) correct++; else { btn.classList.add("bad"); wrong.push(current); }
+  const fb = $("fb");
+  fb.className = "fb show " + (ok ? "ok" : "bad");
+  fb.innerHTML = `${ok ? "✓ Benar!" : "✗ Salah."} <span class="w">${current.hanzi}</span> · ${current.pinyin} · ${current.arti}`;
+  $("next").className = "btn next show";
+  $("live").textContent = `✓ ${correct}   ✗ ${wrong.length}`;
+  if (ok && !document.hidden) setTimeout(() => { if (answered && queue[idx] === current) { idx++; nextQ(); } }, 900);
+}
+
+function finish() {
+  show("result");
+  const n = queue.length, pct = Math.round(correct / n * 100);
+  $("scoreTxt").textContent = `${correct} / ${n}`;
+  $("scoreSub").textContent = pct === 100 ? "Sempurna! 太棒了！" : pct >= 80 ? `${pct}% — bagus sekali!` : pct >= 50 ? `${pct}% — terus berlatih!` : `${pct}% — 加油！`;
+  $("retryWrong").style.display = wrong.length ? "" : "none";
+  $("wrongList").innerHTML = wrong.length
+    ? `<div class="label">Kata yang salah</div><table>${wrong.map((w) => `<tr><td class="zh">${w.hanzi}</td><td>${w.pinyin}</td><td>${w.arti}</td></tr>`).join("")}</table>`
+    : "";
+}
+
+function show(id) { ["setup", "quiz", "result"].forEach((s) => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+
+function speak() {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(current.hanzi);
+  u.lang = "zh-CN"; u.rate = 0.8;
+  const v = speechSynthesis.getVoices().find((v) => /zh[-_]CN/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+$("start").onclick = () => {
+  const p = shuffle(pool());
+  startQuiz(size === "Semua" ? p : p.slice(0, size));
+};
+$("next").onclick = () => { idx++; nextQ(); };
+$("speak").onclick = speak;
+$("quit").onclick = () => { if (idx > 0) { queue = queue.slice(0, idx); finish(); } else { show("setup"); } };
+$("retryWrong").onclick = () => startQuiz(shuffle(wrong));
+$("again").onclick = () => { show("setup"); renderSetup(); };
+
+document.addEventListener("keydown", (e) => {
+  if ($("quiz").classList.contains("hidden") || $("tabVocab").classList.contains("hidden")) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 4 && !answered) { const b = $("opts").children[n - 1]; if (b) b.click(); }
+  else if (e.key === "Enter" && answered) { idx++; nextQ(); }
+});
+
+renderSetup();
+</script>
+
+<script>
+/* =========================================================
+   PERCAKAPAN (课文) — 新HSK教程 1, Pelajaran 1–15, Teks 1–3
+   Format baris: pembicara | kalimat | terjemahan acuan (Indonesia)
+   ========================================================= */
+const SPEAKERS = {
+  王一飞: "Wang Yifei", 小语: "Xiaoyu", 学生们: "Para murid", 陈天中: "Chen Tianzhong", 白家月: "Bai Jiayue",
+  李文: "Li Wen", 安妮: "Annie", 王一雪: "Wang Yixue", 刘明: "Liu Ming", 杨同乐: "Yang Tongle",
+  刘小雪: "Liu Xiaoxue", 刘小明: "Liu Xiaoming", 胡医生: "Dokter Hu", 售货员: "Pramuniaga", 服务员: "Pelayan",
+};
+const DIALOGS = [];
+function D(l, t, ctx, body) {
+  const lines = body.trim().split("\n").map((s) => { const [spk, zh, id] = s.trim().split("|"); return { spk, zh, id }; });
+  DIALOGS.push({ l, t, ctx, lines });
+}
+
+D(1,1,"Hari pertama sekolah, di kantor guru: Wang Yifei menyapa asisten AI Xiaoyu.",`
+王一飞|AI小语，你好！|Halo, AI Xiaoyu!
+小语|王老师，你好！|Halo, Bu Guru Wang!`);
+D(1,2,"Hari pertama sekolah, di kelas: murid belajar ucapan salam.",`
+王一飞|大家好！|Halo semuanya!
+学生们|老师，您好！|Halo, Bu Guru!
+小语|你们好！|Halo semua (kalian)!
+学生们|你好，小语！|Halo, Xiaoyu!`);
+D(1,3,"Hari pertama sekolah, di kelas: ucapan terima kasih dan perpisahan.",`
+学生们|谢谢！|Terima kasih!
+小语|不客气！|Sama-sama!
+王一飞|同学们，再见！|Anak-anak, sampai jumpa!
+学生们|老师，再见！|Sampai jumpa, Bu Guru!`);
+
+D(2,1,"Di kelas, Wang Yifei berkenalan dengan murid.",`
+王一飞|请问，你叫什么名字？|Permisi, nama kamu siapa?
+陈天中|我叫陈天中。|Nama saya Chen Tianzhong.`);
+D(2,2,"Di kampus, Chen Tianzhong salah mengenali Bai Jiayue.",`
+陈天中|你好，安妮！|Halo, Annie!
+白家月|你好，陈天中！我不是安妮，我是白家月。|Halo, Chen Tianzhong! Saya bukan Annie, saya Bai Jiayue.
+陈天中|对不起！|Maaf!
+白家月|没关系！|Tidak apa-apa!`);
+D(2,3,"Di kampus, Li Wen dan Bai Jiayue pertama kali bertemu.",`
+李文|你好！我叫李文。|Halo! Nama saya Li Wen.
+白家月|你好！我叫白家月。|Halo! Nama saya Bai Jiayue.
+李文|很高兴认识你。|Senang berkenalan denganmu.
+白家月|认识你我也很高兴。|Saya juga senang berkenalan denganmu.`);
+
+D(3,1,"Di kampus, Li Wen dan Bai Jiayue lanjut mengobrol.",`
+李文|我是中国人。|Saya orang Tiongkok.
+白家月|我是法国人。我的中文老师也是中国人。|Saya orang Prancis. Guru bahasa Mandarin saya juga orang Tiongkok.`);
+D(3,2,"Sepulang kelas, Annie melihat foto di ponsel Chen Tianzhong.",`
+安妮|这是谁？|Ini siapa?
+陈天中|这是我女朋友。|Ini pacar (perempuan) saya.
+安妮|你女朋友是哪国人？|Pacarmu orang mana (negara apa)?
+陈天中|她也是泰国人。|Dia juga orang Thailand.`);
+D(3,3,"Di rumah, Wang Yixue video call dengan adiknya, Wang Yifei.",`
+王一雪|喂，一飞！|Halo, Yifei!
+王一飞|姐姐！|Kak!
+王一雪|你工作还忙吗？|Kerjaanmu masih sibuk?
+王一飞|对，还很忙。你也很忙吗？|Iya, masih sangat sibuk. Kamu juga sibuk?
+王一雪|我不太忙。我们很想你。|Aku tidak terlalu sibuk. Kami sangat kangen kamu.
+王一飞|我也想你们。|Aku juga kangen kalian.`);
+
+D(4,1,"Di rumah, Liu Ming dan Wang Yixue mengobrol.",`
+刘明|一飞忙吗？|Yifei sibuk?
+王一雪|她很忙。|Dia sangat sibuk.
+刘明|她有多少个学生？|Dia punya berapa murid?
+王一雪|她有二十个学生。|Dia punya dua puluh murid.`);
+D(4,2,"Di kantor, Wang Yixue dan Yang Tongle mengobrol saat istirahat.",`
+王一雪|我有两个哥哥，你呢？|Saya punya dua kakak laki-laki, kamu?
+杨同乐|我没有哥哥。|Saya tidak punya kakak laki-laki.
+王一雪|你家有几口人？|Keluargamu ada berapa orang?
+杨同乐|我家有四口人，爸爸、妈妈、妹妹和我。|Keluarga saya ada empat orang: ayah, ibu, adik perempuan, dan saya.`);
+D(4,3,"Di jalan, Wang Yixue (bersama anaknya) bertemu Yang Tongle.",`
+杨同乐|这是您儿子吗？|Ini anak laki-laki Anda?
+王一雪|是的。我有两个孩子，一个儿子，一个女儿。|Iya. Saya punya dua anak, satu laki-laki, satu perempuan.
+杨同乐|您儿子几岁？|Anak laki-laki Anda umur berapa?
+王一雪|他今年五岁。|Tahun ini dia lima tahun.
+杨同乐|您女儿多大？|Anak perempuan Anda umur berapa?
+王一雪|她今年十二。|Tahun ini dia dua belas.`);
+
+D(5,1,"Di rumah, Liu Ming dan Wang Yixue mengobrol.",`
+王一雪|今天几号？|Hari ini tanggal berapa?
+刘明|今天9月8号。|Hari ini tanggal 8 September.
+王一雪|星期几？|Hari apa?
+刘明|星期日。今天我休息。|Hari Minggu. Hari ini saya libur.`);
+D(5,2,"Di kantor, Wang Yixue dan Yang Tongle mengobrol saat istirahat.",`
+王一雪|你会做饭吗？|Kamu bisa masak?
+杨同乐|我会做。|Saya bisa.
+王一雪|你会做什么？|Kamu bisa masak apa?
+杨同乐|我会做面条儿、饺子，也会做一些菜。星期天我也做饭。|Saya bisa bikin mi, jiaozi, juga bisa masak beberapa lauk. Hari Minggu saya juga masak.`);
+D(5,3,"Di kantor, pulang kerja.",`
+王一雪|同乐，下班吗？|Tongle, sudah pulang (kerja)?
+杨同乐|下班。|Pulang.
+王一雪|这是你的新电脑吗？|Ini komputer barumu?
+杨同乐|是的，是我的新电脑。|Iya, ini komputer baru saya.
+王一雪|真好看！|Bagus sekali!
+杨同乐|我也很喜欢它。|Saya juga sangat suka.`);
+
+D(6,1,"Di kampus, Li Wen meminta nomor ponsel Bai Jiayue.",`
+李文|家月，你的手机号是多少？|Jiayue, nomor HP-mu berapa?
+白家月|好的。|Oke.`);
+D(6,2,"Sepulang kelas, Bai Jiayue dan Chen Tianzhong mengobrol.",`
+陈天中|家月，明天你去哪儿？|Jiayue, besok kamu pergi ke mana?
+白家月|我想去超市买东西。|Saya mau ke supermarket belanja.
+陈天中|你去超市买什么？|Kamu ke supermarket beli apa?
+白家月|我想买些牛奶。|Saya mau beli susu.`);
+D(6,3,"Di rumah, keluarga Wang Yixue membahas makan malam akhir pekan.",`
+王一雪|星期天我们去哪儿吃晚饭？|Hari Minggu kita makan malam di mana?
+刘明|我还想去西安饭店。|Saya mau ke Restoran Xi'an lagi.
+刘小雪|那边的包子非常好吃，我想吃包子。|Bakpao di sana enak sekali, saya mau makan bakpao.
+刘小明|妈妈，我想吃米饭，不想吃包子。|Ma, saya mau makan nasi, tidak mau bakpao.
+王一雪|好的。我们怎么去？|Baiklah. Kita pergi naik apa?
+刘明|坐出租车去。|Naik taksi.`);
+
+D(7,1,"Bai Jiayue dan Annie bicara di telepon.",`
+白家月|现在几点？|Sekarang jam berapa?
+安妮|早上八点四十。|Jam delapan lewat empat puluh pagi.
+白家月|我上午十点十分有课。|Saya ada kelas jam sepuluh lewat sepuluh pagi.
+安妮|好的，我们下午两点见吧。|Oke, kita ketemu jam dua siang ya.`);
+D(7,2,"Di kampus, Li Wen bertemu Bai Jiayue.",`
+李文|下午我想去电影院看电影，你去吗？|Sore ini saya mau ke bioskop nonton film, kamu ikut?
+白家月|我不想去，下午还有事。|Saya tidak mau, sore masih ada urusan.
+李文|好的。明天呢？|Oke. Kalau besok?
+白家月|我明天下午两点还上课呢，四点半下课。|Besok jam dua siang saya masih ada kelas, selesai jam setengah lima.`);
+D(7,3,"Wang Yixue menelepon Liu Ming dari kantor.",`
+王一雪|喂，你在哪儿呢？|Halo, kamu di mana?
+刘明|我在家里呢。|Saya di rumah.
+王一雪|我晚上六点半下班。|Saya pulang kerja jam setengah tujuh malam.
+刘明|我八点去医院上班。|Saya jam delapan berangkat kerja ke rumah sakit.
+王一雪|好的，你去店里买些菜吧。|Oke, kamu ke toko beli sayur ya.
+刘明|好，我十分钟后去。|Oke, sepuluh menit lagi saya pergi.`);
+
+D(8,1,"Di rumah Wang Yifei, Bai Jiayue dan Chen Tianzhong bertamu.",`
+白家月|房间外有一只小猫。|Di luar kamar ada seekor kucing kecil.
+陈天中|我没看见，它在哪儿呢？|Saya tidak lihat, di mana dia?
+白家月|它在桌子下呢。|Dia di bawah meja.
+陈天中|这只小猫真漂亮！|Kucing kecil ini cantik sekali!`);
+D(8,2,"Sepulang kelas, Bai Jiayue menelepon Li Wen.",`
+白家月|我们在哪儿见呢？|Kita ketemu di mana?
+李文|在学校书店前见吧。|Ketemu di depan toko buku sekolah saja.
+白家月|好的。下午两点你能到吗？|Oke. Jam dua siang kamu bisa sampai?
+李文|我能到。我在学校吃午饭。|Bisa. Saya makan siang di sekolah.`);
+D(8,3,"Di rumah sakit, Liu Ming mengobrol dengan rekannya, Dokter Hu.",`
+刘明|小胡，还没吃饭呢？|Hu, belum makan?
+胡医生|没吃呢。|Belum.
+刘明|大医院病人多，医生非常忙。|Di rumah sakit besar pasiennya banyak, dokternya sibuk sekali.
+胡医生|是的。我爸爸也在医院工作，他也非常忙。|Iya. Ayah saya juga kerja di rumah sakit, dia juga sibuk sekali.
+刘明|你家有两个医生？|Di keluargamu ada dua dokter?
+胡医生|对。|Betul.`);
+
+D(9,1,"Di kampus, Li Wen dan Bai Jiayue mengobrol.",`
+李文|学校前边有一家电影院。|Di depan sekolah ada sebuah bioskop.
+白家月|对。我们晚上去那个电影院看电影吧。|Iya. Malam ini kita nonton film di bioskop itu yuk.
+李文|好！我们七点在电影院外边见，好吗？|Oke! Kita ketemu jam tujuh di luar bioskop, ya?
+白家月|好的，晚上七点见！|Oke, sampai ketemu jam tujuh malam!`);
+D(9,2,"Sepulang kelas, Bai Jiayue dan Chen Tianzhong mengobrol.",`
+白家月|椅子上有一本中文书，那是谁的书？|Di kursi ada sebuah buku bahasa Mandarin, itu buku siapa?
+陈天中|是我的书，谢谢。这是我的第二本中文书。|Buku saya, terima kasih. Ini buku Mandarin saya yang kedua.
+白家月|不客气。你明天上午在哪儿？|Sama-sama. Besok pagi kamu di mana?
+陈天中|我明天上午在学校学习。|Besok pagi saya belajar di sekolah.`);
+D(9,3,"Di kantor, Wang Yixue dan Yang Tongle membahas akhir pekan.",`
+王一雪|明天星期六，你做什么？|Besok hari Sabtu, kamu mau ngapain?
+杨同乐|我白天在家里读书，晚上和朋友们去外边唱歌。|Siang saya baca buku di rumah, malam pergi nyanyi di luar sama teman-teman.
+王一雪|你唱歌很好听。|Nyanyianmu merdu sekali.
+杨同乐|谢谢！您星期六做什么？|Terima kasih! Anda hari Sabtu ngapain?
+王一雪|我在家里做饭、看电视，和孩子们、小狗玩。|Saya di rumah masak, nonton TV, main sama anak-anak dan anjing kecil.
+杨同乐|我也有一只小狗。|Saya juga punya seekor anjing kecil.`);
+
+D(10,1,"Di sebuah toko kecil, Wang Yixue membeli gelas.",`
+王一雪|请问，有杯子吗？|Permisi, ada gelas?
+售货员|有，杯子在这边。|Ada, gelasnya di sebelah sini.
+王一雪|多少钱一个？|Satunya berapa?
+售货员|这些五块钱一个，那些十块钱一个。|Yang ini lima yuan satu, yang itu sepuluh yuan satu.
+王一雪|我买这个吧。|Saya beli yang ini saja.`);
+D(10,2,"Di pasar, Wang Yixue membeli buah.",`
+王一雪|这儿的水果真不少！|Buah di sini banyak sekali!
+售货员|您想买什么？|Anda mau beli apa?
+王一雪|我想买两斤苹果。|Saya mau beli dua jin apel.
+售货员|苹果三块五一斤。这些七块二，七块钱吧。|Apel tiga setengah yuan sejin. Ini tujuh koma dua, tujuh yuan saja deh.
+王一雪|好的，这儿的苹果真便宜！|Oke, apel di sini murah sekali!`);
+D(10,3,"Di mal, Liu Ming dan Wang Yixue membelikan baju untuk anak-anak.",`
+王一雪|这家商店衣服真多！这件一百元，怎么样？|Toko ini bajunya banyak sekali! Yang ini seratus yuan, bagaimana?
+刘明|好看，也不贵。|Bagus, juga tidak mahal.
+王一雪|小雪能穿，买一件吧。|Xiaoxue bisa pakai, beli satu ya.
+刘明|好的。小明能穿吗？|Oke. Xiaoming bisa pakai?
+王一雪|不能。这些是女孩子穿的衣服，男孩子的衣服在那儿。|Tidak bisa. Ini baju anak perempuan, baju anak laki-laki di sana.
+刘明|好的。|Oke.`);
+
+D(11,1,"Di jalan, Li Wen mencari restoran; Wang Yifei meneleponnya.",`
+王一飞|喂，李文，你什么时候能到饭店？|Halo, Li Wen, kapan kamu bisa sampai di restoran?
+李文|还不知道，正在找呢。它是不是在超市后边？|Belum tahu, lagi cari. Apakah di belakang supermarket?
+王一飞|是的。你开车没开车？|Iya. Kamu bawa mobil atau tidak?
+李文|我没开车，坐车呢。|Saya tidak nyetir, saya naik kendaraan (umum).`);
+D(11,2,"Di restoran, Wang Yifei dan Li Wen mengobrol.",`
+王一飞|你还在读大学吗？|Kamu masih kuliah?
+李文|对，我读大学呢，还是大学生。|Iya, saya masih kuliah, masih mahasiswa.
+王一飞|你们学习忙不忙？|Kuliah kalian sibuk tidak?
+李文|非常忙，我学医，我们的课很多。|Sibuk sekali, saya kuliah kedokteran, kelas kami banyak.`);
+D(11,3,"Sabtu pagi, Liu Ming mau berangkat lembur dan bicara dengan putrinya.",`
+刘明|弟弟起床没起床呢？|Adikmu sudah bangun belum?
+刘小雪|没起床呢，还在睡觉。|Belum bangun, masih tidur.
+刘明|还睡呢？他今天去不去那里？|Masih tidur? Hari ini dia pergi ke sana atau tidak?
+刘小雪|去哪里？|Ke mana?
+刘明|去超市。|Ke supermarket.
+刘小雪|我昨天问他，他对我说，他不去，他今天要和小朋友玩。|Kemarin saya tanya dia, dia bilang ke saya dia tidak pergi, hari ini dia mau main sama teman-temannya.`);
+
+D(12,1,"Wang Yixue menelepon Wang Yifei menanyakan keadaannya.",`
+王一雪|今天天气怎么样？|Cuaca hari ini bagaimana?
+王一飞|这里的天不太好，下雨了。|Cuaca di sini kurang bagus, hujan.
+王一雪|雨大吗？|Hujannya deras?
+王一飞|有点儿大，我觉得很冷。|Agak deras, saya merasa dingin sekali.`);
+D(12,2,"Di lift kantor, Wang Yixue dan Yang Tongle mengobrol.",`
+王一雪|昨天下雪了。|Kemarin turun salju.
+杨同乐|是的，太冷了。|Iya, dingin sekali.
+王一雪|你昨天没来公司，生病了？|Kemarin kamu tidak datang ke kantor, sakit?
+杨同乐|对，我昨天去医院看病了。|Iya, kemarin saya ke rumah sakit berobat.`);
+D(12,3,"Kemarin di rumah sakit, dokter memeriksa Yang Tongle.",`
+杨同乐|医生，我病了。|Dokter, saya sakit.
+胡医生|我看看。你觉得怎么样？|Saya periksa ya. Rasanya bagaimana?
+杨同乐|我很冷。|Saya kedinginan.
+胡医生|好的，吃一点儿药，今天休息半天吧。|Baik, minum sedikit obat, hari ini istirahat setengah hari.
+杨同乐|好的。|Baik.
+胡医生|回家后再喝些热水。|Sampai rumah minum air hangat.`);
+
+D(13,1,"Sepulang kelas, Bai Jiayue bertanya kepada Guru Wang.",`
+白家月|王老师，我可以再问您一个问题吗？|Bu Guru Wang, boleh saya tanya satu pertanyaan lagi?
+王一飞|可以。你有什么问题？|Boleh. Kamu mau tanya apa?
+白家月|那个小店卖不卖手机？|Toko kecil itu jual HP tidak?
+王一飞|我不知道。你可以打电话问一下。|Saya tidak tahu. Kamu bisa telepon dan tanya.`);
+D(13,2,"Di kafe, Wang Yixue mau sarapan.",`
+服务员|女士，请坐！您喝什么？|Silakan duduk, Bu! Mau minum apa?
+王一雪|我看一下。请给我一杯牛奶。|Saya lihat dulu. Tolong kasih saya segelas susu.
+服务员|好的。您还要什么？|Baik. Mau pesan apa lagi?
+王一雪|我还没吃早饭，再要这个面包和鸡蛋吧。|Saya belum sarapan, tambah roti dan telur ini.`);
+D(13,3,"Di restoran, Liu Ming memesan makanan.",`
+服务员|先生，请坐！您要什么？|Silakan duduk, Pak! Mau pesan apa?
+刘明|我要一斤饺子。|Saya mau satu jin jiaozi.
+服务员|好的。一斤饺子40个。|Baik. Satu jin jiaozi isinya 40 biji.
+刘明|40个太多了，我要一半吧。|40 terlalu banyak, saya mau setengahnya saja.
+服务员|半斤20个。您想喝什么？|Setengah jin 20 biji. Mau minum apa?
+刘明|请给我一杯茶吧。|Tolong kasih saya secangkir teh.`);
+
+D(14,1,"Sepulang kelas, Bai Jiayue dan Chen Tianzhong membahas karyawisata naik kereta.",`
+白家月|你们上火车后看见王老师了吗？|Setelah naik kereta, kalian lihat Guru Wang?
+陈天中|没看见。中午车开后，有些人在看书，有些人睡觉了。|Tidak lihat. Setelah kereta berangkat siang, ada yang baca buku, ada yang tidur.
+白家月|你呢？|Kamu sendiri?
+陈天中|我看了一个电影。|Saya nonton sebuah film.`);
+D(14,2,"Di kelas, Wang Yifei menanyakan kemajuan belajar murid.",`
+王一飞|你们会说汉语了，也会写汉字了吗？|Kalian sudah bisa bicara bahasa Mandarin, sudah bisa tulis hanzi juga?
+白家月|我们都会写了。|Kami semua sudah bisa tulis.
+陈天中|老师，我听不见。|Bu Guru, saya tidak dengar.
+王一飞|请大家不要说话！请听老师的问题：你们都会写哪些汉字了？|Semuanya jangan bicara! Dengarkan pertanyaan guru: kalian sudah bisa tulis hanzi apa saja?
+陈天中|我会写这些字了，您看！|Saya sudah bisa tulis huruf-huruf ini, coba lihat!`);
+D(14,3,"Di rumah, Liu Ming dan Wang Yixue membahas sekolah anak-anak.",`
+刘明|明年女儿上中学。|Tahun depan anak perempuan kita masuk SMP.
+王一雪|对。儿子也上小学了。|Iya. Anak laki-laki juga sudah masuk SD.
+刘明|我们家有了一个中学生。|Keluarga kita sudah punya anak SMP.
+王一雪|还有了一个小学生。|Juga punya anak SD.
+刘明|上学后，他们都忙了。|Setelah sekolah, mereka berdua jadi sibuk.
+王一雪|是的。太晚了，睡觉吧。|Iya. Sudah terlalu malam, tidur yuk.`);
+
+D(15,1,"Di rumah Li Wen, ia mengundang teman-teman mencicipi masakan Tiongkok.",`
+李文|你们爱吃哪个菜？|Kalian suka masakan yang mana?
+白家月|我喜欢这个，也喜欢那个。|Saya suka yang ini, juga suka yang itu.
+陈天中|这些菜都好吃，还很好看。|Masakan ini semuanya enak, juga cantik.
+李文|我爱吃中国菜，也喜欢做。大家多吃点儿。|Saya suka makan masakan Tiongkok, juga suka masak. Semuanya makan yang banyak ya.`);
+D(15,2,"Di rumah Li Wen, sambil makan membahas rencana liburan.",`
+李文|你们都想去哪儿？|Kalian semua mau pergi ke mana?
+安妮|去年我和男朋友去了西安，今年我想去北京。|Tahun lalu saya dan pacar pergi ke Xi'an, tahun ini saya mau ke Beijing.
+白家月|前几年我去了西安，非常好玩儿。今年我也想去北京。|Beberapa tahun lalu saya ke Xi'an, seru sekali. Tahun ini saya juga mau ke Beijing.
+李文|我和王老师都是北京人，北京非常漂亮。|Saya dan Guru Wang sama-sama orang Beijing, Beijing cantik sekali.`);
+D(15,3,"Di luar kelas, Bai Jiayue, Annie, dan Guru Wang membahas perjalanan ke Beijing.",`
+王一飞|你们的飞机到北京要几个小时？|Pesawat kalian ke Beijing butuh berapa jam?
+白家月|九个小时。|Sembilan jam.
+王一飞|我家人都在北京，星期天我姐姐也有时间，她可以去机场接你们，你们也可以住我家。|Keluarga saya semua di Beijing, hari Minggu kakak saya juga ada waktu, dia bisa jemput kalian di bandara, kalian juga boleh tinggal di rumah saya.
+安妮|我们星期日早上八点到大兴机场，早不早？|Kami sampai di Bandara Daxing hari Minggu jam delapan pagi, kepagian tidak?
+王一飞|不早。|Tidak.
+白家月|谢谢老师！那我们和您姐姐在大兴机场见！|Terima kasih, Bu Guru! Kalau begitu kami ketemu kakak Anda di Bandara Daxing!`);
+
+// Daftar soal: setiap baris yang cukup panjang (≥3 hanzi) jadi satu soal
+const SENTENCES = [];
+DIALOGS.forEach((d) => d.lines.forEach((ln, i) => {
+  const n = (ln.zh.match(/[一-鿿]/g) || []).length;
+  if (n >= 3) SENTENCES.push({ ...ln, l: d.l, t: d.t, ctx: d.ctx, prev: i > 0 ? d.lines[i - 1] : null });
+}));
+
+/* ---------------- Tabs ---------------- */
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+  ["tabVocab", "tabTrans"].forEach((id) => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+  store.set("tab", b.dataset.tab);
+});
+if (store.get("tab", "tabVocab") === "tabTrans") document.querySelector('[data-tab="tabTrans"]').click();
+
+/* ---------------- Setup ---------------- */
+let tLessonsOn = new Set(store.get("tLessons", [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]));
+let tOrder = store.get("tOrder", "acak");
+let tSize = store.get("tSize", 10);
+const T_ORDERS = [["acak", "Acak"], ["urut", "Urut sesuai buku"]];
+const T_SIZES = [5, 10, 20, "Semua"];
+
+function tPool() { return SENTENCES.filter((s) => tLessonsOn.has(s.l)); }
+function chip(text, on, fn) { const b = document.createElement("button"); b.className = "chip" + (on ? " on" : ""); b.textContent = text; b.onclick = fn; return b; }
+
+function tRenderSetup() {
+  const L = $("tLessons"); L.innerHTML = "";
+  L.appendChild(chip("Semua", tLessonsOn.size === 15, () => { tLessonsOn = tLessonsOn.size === 15 ? new Set() : new Set([...Array(15)].map((_, i) => i + 1)); tRenderSetup(); }));
+  for (let i = 1; i <= 15; i++) L.appendChild(chip(i, tLessonsOn.has(i), () => { tLessonsOn.has(i) ? tLessonsOn.delete(i) : tLessonsOn.add(i); tRenderSetup(); }));
+  const O = $("tOrders"); O.innerHTML = "";
+  T_ORDERS.forEach(([k, txt]) => O.appendChild(chip(txt, tOrder === k, () => { tOrder = k; tRenderSetup(); })));
+  const S = $("tSizes"); S.innerHTML = "";
+  T_SIZES.forEach((n) => S.appendChild(chip(n, tSize === n, () => { tSize = n; tRenderSetup(); })));
+  const n = tPool().length;
+  $("tInfo").textContent = `${n} kalimat tersedia`;
+  $("tStart").disabled = n === 0;
+  store.set("tLessons", [...tLessonsOn]); store.set("tOrder", tOrder); store.set("tSize", tSize);
+}
+
+// Penilai AI berjalan di server (key ada di config var AI_KEY, tidak pernah dikirim ke browser).
+let aiReady = false;
+fetch("/api/status").then((r) => r.json()).then((s) => {
+  aiReady = !!s.ai;
+  $("tAiStatus").textContent = aiReady
+    ? "✓ Penilai AI aktif — jawaban dinilai berdasarkan makna, gaya peranakan boleh."
+    : "Penilai AI belum aktif (AI_KEY belum diset). Anda bisa menilai sendiri dengan melihat terjemahan acuan.";
+}).catch(() => {
+  $("tAiStatus").textContent = "Dibuka tanpa server — penilai AI tidak tersedia. Anda bisa menilai sendiri dengan melihat terjemahan acuan.";
+});
+
+/* ---------------- Quiz ---------------- */
+let tQueue = [], tIdx = 0, tResults = [], tCur = null, tDone = false;
+const tShow = (id) => ["tSetup", "tQuiz", "tResult"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+$("tStart").onclick = () => {
+  let p = tPool();
+  if (tOrder === "acak") p = shuffle(p);
+  tStartQuiz(tSize === "Semua" ? p : p.slice(0, tSize));
+};
+function tStartQuiz(list) { tQueue = list; tIdx = 0; tResults = []; tShow("tQuiz"); window.scrollTo(0, 0); tNextQ(); }
+
+function tNextQ() {
+  if (tIdx >= tQueue.length) return tFinish();
+  tCur = tQueue[tIdx]; tDone = false;
+  $("tProg").textContent = `Kalimat ${tIdx + 1} / ${tQueue.length}`;
+  const avg = tResults.length ? Math.round(tResults.reduce((a, r) => a + r.score, 0) / tResults.length) : 0;
+  $("tLive").textContent = tResults.length ? `rata-rata ${avg}` : "";
+  $("tBar").style.width = (tIdx / tQueue.length * 100) + "%";
+  $("tCtx").textContent = `Pelajaran ${tCur.l} · 课文 ${tCur.t} — ${tCur.ctx}`;
+  const pv = $("tPrev");
+  if ($("tShowPrev").checked && tCur.prev) {
+    pv.innerHTML = `<b>${esc(SPEAKERS[tCur.prev.spk] || tCur.prev.spk)}:</b> <span class="zh">${esc(tCur.prev.zh)}</span>`;
+    pv.classList.remove("hidden");
+  } else pv.classList.add("hidden");
+  $("tSpk").textContent = `${tCur.spk} · ${SPEAKERS[tCur.spk] || ""}`;
+  $("tSent").textContent = tCur.zh;
+  $("tAns").value = ""; $("tAns").disabled = false; $("tAns").focus();
+  $("tCheck").disabled = false; $("tSkip").disabled = false;
+  $("tGrade").className = "grade"; $("tSelf").classList.add("hidden");
+  $("tNext").className = "btn next";
+}
+
+async function tCheck() {
+  if (tDone) return;
+  const ans = $("tAns").value.trim();
+  if (!ans) { $("tAns").focus(); return; }
+  $("tAns").disabled = true; $("tCheck").disabled = true; $("tSkip").disabled = true;
+  if (!aiReady) return tSelfGrade(ans);
+  const g = $("tGrade");
+  g.className = "grade show"; g.innerHTML = "⏳ Sedang dinilai AI…";
+  try {
+    const r = await gradeWithAI(tCur, ans);
+    tRecord(ans, r.skor, r);
+    const cls = r.skor >= 80 ? "ok" : r.skor >= 50 ? "mid" : "bad";
+    g.className = "grade show " + cls;
+    g.innerHTML = `<div class="sc">${r.skor >= 80 ? "✓" : r.skor >= 50 ? "≈" : "✗"} ${r.skor}/100</div>
+      <div>${esc(r.komentar || "")}</div>
+      ${r.saran ? `<div class="ref"><b>Saran:</b> ${esc(r.saran)}</div>` : ""}
+      <div class="ref"><b>Acuan buku:</b> ${esc(tCur.id)}</div>`;
+    $("tNext").className = "btn next show";
+  } catch (e) {
+    g.className = "grade show bad";
+    g.innerHTML = `<div>⚠ Gagal menilai dengan AI: ${esc(e.message)}</div><div class="ref">Silakan nilai sendiri.</div>`;
+    tSelfGrade(ans, true);
+  }
+}
+
+function tSelfGrade(ans, keepMsg) {
+  const g = $("tGrade");
+  const html = `<div class="ref"><b>Acuan:</b> ${esc(tCur.id)}</div><div class="ref">Bandingkan dengan jawaban Anda, lalu nilai sendiri:</div>`;
+  if (keepMsg) g.innerHTML += html; else { g.className = "grade show"; g.innerHTML = html; }
+  $("tSelf").classList.remove("hidden");
+  $("tSelf")._ans = ans;
+}
+$("tSelf").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  if (tDone) return;
+  tRecord($("tSelf")._ans || "", +b.dataset.self, { komentar: "dinilai sendiri" });
+  $("tSelf").classList.add("hidden");
+  $("tNext").className = "btn next show";
+});
+$("tSkip").onclick = () => {
+  if (tDone) return;
+  $("tAns").disabled = true; $("tCheck").disabled = true; $("tSkip").disabled = true;
+  tRecord("", 0, { komentar: "dilewati" });
+  const g = $("tGrade"); g.className = "grade show bad";
+  g.innerHTML = `<div class="ref" style="color:inherit"><b>Acuan:</b> ${esc(tCur.id)}</div>`;
+  $("tNext").className = "btn next show";
+};
+function tRecord(ans, score, r) { tDone = true; tResults.push({ s: tCur, ans, score, r }); }
+
+async function gradeWithAI(s, ans) {
+  const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 35000);
+  const res = await fetch("/api/grade", {
+    method: "POST", signal: ctrl.signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      zh: s.zh, ref: s.id, ctx: s.ctx, prev: s.prev ? s.prev.zh : "",
+      spk: SPEAKERS[s.spk] || s.spk, ans,
+    }),
+  }).finally(() => clearTimeout(to));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function tFinish() {
+  tShow("tResult"); window.scrollTo(0, 0);
+  const n = tResults.length || 1;
+  const avg = Math.round(tResults.reduce((a, r) => a + r.score, 0) / n);
+  $("tScore").textContent = `${avg}/100`;
+  $("tScoreSub").textContent = `Rata-rata dari ${tResults.length} kalimat` + (avg >= 85 ? " — 太棒了！" : avg >= 60 ? " — bagus, terus latihan!" : " — 加油！");
+  const weak = tResults.filter((r) => r.score < 80);
+  $("tRetry").style.display = weak.length ? "" : "none";
+  $("tList").innerHTML = tResults.length ? `<div class="label">Rincian</div><table>${tResults.map((r) =>
+    `<tr><td style="width:44px;font-weight:700;color:${r.score >= 80 ? "var(--ok)" : r.score >= 50 ? "inherit" : "var(--bad)"}">${r.score}</td>
+     <td><div class="zh" style="font-size:18px;font-family:'Microsoft YaHei',sans-serif">${esc(r.s.zh)}</div>
+     <div>${r.ans ? "Anda: " + esc(r.ans) : "<i>dilewati</i>"}</div>
+     <div class="note">Acuan: ${esc(r.s.id)}</div></td></tr>`).join("")}</table>` : "";
+}
+
+$("tCheck").onclick = tCheck;
+$("tNext").onclick = () => { tIdx++; tNextQ(); };
+$("tQuit").onclick = () => { if (tResults.length) tFinish(); else tShow("tSetup"); };
+$("tRetry").onclick = () => tStartQuiz(shuffle(tResults.filter((r) => r.score < 80).map((r) => r.s)));
+$("tAgain").onclick = () => { tShow("tSetup"); tRenderSetup(); };
+$("tSpeak").onclick = () => {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(tCur.zh); u.lang = "zh-CN"; u.rate = 0.8;
+  const v = speechSynthesis.getVoices().find((v) => /zh[-_]CN/i.test(v.lang)); if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+};
+$("tAns").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); tCheck(); }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("tabTrans").classList.contains("hidden") || $("tQuiz").classList.contains("hidden")) return;
+  if (e.key === "Enter" && tDone && document.activeElement !== $("tAns") && $("tNext").classList.contains("show")) { e.preventDefault(); tIdx++; tNextQ(); }
+});
+
+tRenderSetup();
+</script>
+</body>
+</html>

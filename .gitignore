@@ -1,0 +1,7 @@
+# Buku PDF (terlalu besar & berhak cipta)
+*.pdf
+
+__pycache__/
+*.pyc
+.env
+.venv/
