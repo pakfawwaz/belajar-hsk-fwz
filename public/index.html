@@ -85,7 +85,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   td { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
   td.zh { font-size: 20px; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; white-space: nowrap; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   .kbd { color: var(--muted); font-size: 12px; text-align: center; margin-top: 12px; }
 
   /* tabs */
@@ -710,7 +710,9 @@ function choose(btn, w) {
   fb.innerHTML = `${ok ? "✓ Benar!" : "✗ Salah."} <span class="w">${current.hanzi}</span> · ${current.pinyin} · ${current.arti}`;
   $("next").className = "btn next show";
   $("live").textContent = `✓ ${correct}   ✗ ${wrong.length}`;
-  if (ok && !document.hidden) setTimeout(() => { if (answered && queue[idx] === current) { idx++; nextQ(); } }, 900);
+  // lanjut otomatis setelah jawaban benar — hanya jika masih di soal yang sama
+  const asked = current;
+  if (ok && !document.hidden) setTimeout(() => { if (answered && current === asked) { idx++; nextQ(); } }, 900);
 }
 
 function finish() {
@@ -1124,7 +1126,9 @@ async function tCheck() {
   const g = $("tGrade");
   g.className = "grade show"; g.innerHTML = "⏳ Sedang dinilai AI…";
   try {
-    const r = await gradeWithAI(tCur, ans);
+    const s = tCur;
+    const r = await gradeWithAI(s, ans);
+    if (tDone || tCur !== s) return; // pengguna sudah pindah/menilai sendiri saat AI masih memproses
     tRecord(ans, r.skor, r);
     const cls = r.skor >= 80 ? "ok" : r.skor >= 50 ? "mid" : "bad";
     g.className = "grade show " + cls;
@@ -1134,6 +1138,7 @@ async function tCheck() {
       <div class="ref"><b>Acuan buku:</b> ${esc(tCur.id)}</div>`;
     $("tNext").className = "btn next show";
   } catch (e) {
+    if (tDone) return;
     g.className = "grade show bad";
     g.innerHTML = `<div>⚠ Gagal menilai dengan AI: ${esc(e.message)}</div><div class="ref">Silakan nilai sendiri.</div>`;
     tSelfGrade(ans, true);
@@ -1168,10 +1173,8 @@ async function gradeWithAI(s, ans) {
   const res = await fetch("/api/grade", {
     method: "POST", signal: ctrl.signal,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      zh: s.zh, ref: s.id, ctx: s.ctx, prev: s.prev ? s.prev.zh : "",
-      spk: SPEAKERS[s.spk] || s.spk, ans,
-    }),
+    // server memakai konteks & acuan miliknya sendiri; cukup kirim kalimat + jawaban
+    body: JSON.stringify({ zh: s.zh, ans }),
   }).finally(() => clearTimeout(to));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
