@@ -4,6 +4,7 @@ Latihan kosakata dan percakapan dari buku **新HSK教程 1 (New HSK Course 1)**.
 
 - **Kosakata**: flashcard pilihan ganda untuk ±300 kata (汉字 ↔ arti, 汉字 ↔ pinyin), bisa dipilih per pelajaran.
 - **Terjemahan**: 192 kalimat dari 45 percakapan (课文). Anda mengetik terjemahan bahasa Indonesia, lalu AI menilainya berdasarkan **makna**. Gaya peranakan/santai boleh dipakai.
+- **Ujian**: mock test HSK 1 acak (40 soal: menyimak 20 + membaca 20, skor /200, lulus ≥ 120) atau latihan 模拟测练 per bab (20 soal). Bank soal 280 butir dari workbook bab 4–15 + 模拟试卷. Audio menyimak dibacakan suara Mandarin browser dari transkrip; gambar diganti emoji.
 - **Progress**: kata & kalimat yang dikuasai, aktivitas 30 hari, hari beruntun, penguasaan per pelajaran, daftar kata/kalimat lemah (bisa langsung dilatih), dan riwayat. Disinkronkan antar perangkat lewat *kode sinkron*.
 
 ## Menjalankan secara lokal

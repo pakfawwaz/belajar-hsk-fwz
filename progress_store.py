@@ -25,7 +25,7 @@ DB_URL = (os.environ.get("HSK_DB_URL") or os.environ.get("DATABASE_URL") or "").
 
 CODE_RE = re.compile(r"^HSK(-[A-Z2-9]{4}){4}$")
 ID_RE = re.compile(r"^[a-z0-9]{8,24}$")
-MODES = {"h2a", "a2h", "h2p", "p2h", "tr"}
+MODES = {"h2a", "a2h", "h2p", "p2h", "tr", "mock", "bab"}
 
 MAX_PUSH = 50            # sesi baru per permintaan
 MAX_ITEMS = 400          # item per sesi
@@ -78,7 +78,7 @@ def _clean_session(s):
         return None
     if not (isinstance(ts, (int, float)) and 1.6e12 < ts < 4.1e12):
         return None
-    if k not in ("v", "t") or m not in MODES or not isinstance(it, list) or not it:
+    if k not in ("v", "t", "x") or m not in MODES or not isinstance(it, list) or not it:
         return None
     items = []
     for x in it[:MAX_ITEMS]:

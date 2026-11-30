@@ -155,6 +155,41 @@
   .coderow .btn { padding: 10px 12px; font-size: 14px; }
   .btn.danger { color: var(--bad); border-color: var(--bad); }
   .empty { color: var(--muted); font-size: 14px; }
+  /* EXAMCSS:BEGIN */
+  /* ujian */
+  .exsec { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+  .exsec b { font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 16px; color: var(--accent); }
+  .exsec span { color: var(--muted); font-size: 14px; }
+  .exlisten { text-align: center; padding: 14px 0 18px; }
+  .exlisten .btn { min-width: 200px; }
+  .exs { font-size: 26px; margin-bottom: 10px; }
+  .exq { font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 20px; margin-bottom: 14px; }
+  .blank { color: var(--accent); white-space: nowrap; }
+  .opt.zh2 { font-size: 22px; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .opt.sel, .exo.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .opts.pics3 { grid-template-columns: repeat(3, 1fr); }
+  .opts.pics6 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 420px) { .opts.pics6 { grid-template-columns: repeat(2, 1fr); } }
+  .exo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 26px 6px 10px; cursor: pointer; }
+  .exo:hover { border-color: var(--accent); }
+  .exo .k { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+  .exo .emo { font-size: 40px; line-height: 1.1; }
+  .exo .cap { font-size: 12px; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+  .exnav { display: flex; gap: 8px; margin-top: 14px; }
+  .exnav .btn { flex: 1; }
+  .score small { font-size: 20px; color: var(--muted); font-weight: 600; }
+  .exrv { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
+  .exrv-h { font-weight: 600; }
+  .exrv.ok .exrv-h { color: var(--ok); } .exrv.bad .exrv-h { color: var(--bad); }
+  .exrv-s { font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 18px; margin: 4px 0; }
+  #exReview.onlywrong .exrv.ok { display: none; }
+  .exnoaudio { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .exnoaudio summary { cursor: pointer; }
+  .opts.words { grid-template-columns: repeat(3, 1fr); }
+  .opts.words .opt { justify-content: flex-start; padding: 12px 10px; }
+  /* EXAMCSS:END */
 </style>
 </head>
 <body>
@@ -165,6 +200,7 @@
   <div class="tabs">
     <button class="tab on" data-tab="tabVocab">Kosakata</button>
     <button class="tab" data-tab="tabTrans">Terjemahan</button>
+    <button class="tab" data-tab="tabExam">Ujian</button>
     <button class="tab" data-tab="tabProg">Progress</button>
   </div>
 
@@ -282,6 +318,52 @@
     </div>
   </div><!-- /tabTrans -->
 
+<!-- EXAMTAB:BEGIN -->
+  <div id="tabExam" class="hidden">
+    <div id="exSetup" class="panel">
+      <div class="label">Jenis</div>
+      <div class="modes" id="exModes"></div>
+      <div class="label" id="exLessonLbl">Ambil soal dari</div>
+      <div class="chips" id="exLessons"></div>
+      <label class="check"><input type="checkbox" id="exLimit"> Audio diputar 2× saja, seperti ujian</label>
+      <label class="check"><input type="checkbox" id="exSlow"> Suara lebih lambat</label>
+      <div class="row" style="margin-top:20px">
+        <button class="btn" id="exStart">Mulai</button>
+        <span class="count" id="exInfo"></span>
+      </div>
+      <p class="note" style="margin-top:14px">Soal diambil dari 模拟测练 workbook (bab 4–15) dan 模拟试卷. Audio dibacakan oleh suara Mandarin browser, gambar diganti emoji. Skor seperti HSK 1: menyimak 100 + membaca 100, lulus ≥ 120.</p>
+      <p class="note hidden" id="exTts">⚠ Browser ini belum punya suara Mandarin. Di Windows: Settings → Time &amp; Language → Speech → tambah 中文(中国). Di Android/iPhone biasanya sudah tersedia, atau pakai Chrome/Edge.</p>
+    </div>
+
+    <div id="exQuiz" class="hidden">
+      <div class="top"><span id="exProg"></span><span id="exSecName"></span></div>
+      <div class="bar"><i id="exBar"></i></div>
+      <div class="panel">
+        <div class="exsec" id="exSec"></div>
+        <div id="exBody"></div>
+        <div class="opts" id="exOpts"></div>
+        <div class="exnav">
+          <button class="btn ghost" id="exPrev">← Kembali</button>
+          <button class="btn" id="exNext">Lanjut →</button>
+        </div>
+      </div>
+      <div class="kbd">Tekan A–F / 1–6 untuk memilih, Enter untuk lanjut, Spasi untuk putar audio</div>
+      <div style="text-align:center;margin-top:12px"><button class="btn ghost" id="exQuit">Akhiri ujian</button></div>
+    </div>
+
+    <div id="exResult" class="hidden panel">
+      <div class="score" id="exScore"></div>
+      <p id="exScoreSub"></p>
+      <div class="tiles" id="exParts" style="grid-template-columns:1fr 1fr"></div>
+      <div class="row" style="justify-content:center;margin-bottom:12px">
+        <button class="btn" id="exRetry">Soal baru</button>
+        <button class="btn ghost" id="exAgain">Kembali ke menu</button>
+      </div>
+      <label class="check"><input type="checkbox" id="exOnlyWrong"> Tampilkan yang salah saja</label>
+      <div id="exReview" style="margin-top:8px"></div>
+    </div>
+  </div><!-- /tabExam -->
+<!-- EXAMTAB:END -->
   <div id="tabProg" class="hidden">
     <div class="tiles" id="pTiles"></div>
 
@@ -1156,7 +1238,7 @@ DIALOGS.forEach((d) => d.lines.forEach((ln, i) => {
 /* ---------------- Tabs ---------------- */
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  ["tabVocab", "tabTrans", "tabProg"].forEach((id) => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+  ["tabVocab", "tabTrans", "tabExam", "tabProg"].forEach((id) => $(id).classList.toggle("hidden", id !== b.dataset.tab));
   if (b.dataset.tab === "tabProg") progOpen();
   store.set("tab", b.dataset.tab);
 });
@@ -1339,13 +1421,13 @@ tRenderSetup();
 /* =========================================================
    PROGRESS — dicatat per jawaban, disimpan di browser, lalu
    disinkronkan ke server (Postgres) memakai kode sinkron rahasia.
-   Unit data = sesi latihan: {id, ts, k:"v"|"t", m:mode, it:[[kunci, skor0-100], ...]}
+   Unit data = sesi latihan: {id, ts, k:"v"|"t"|"x", m:mode, it:[[kunci, skor0-100], ...]}
    ========================================================= */
 const wordKey = (w) => w.hanzi + "|" + w.pinyin;
 const WORD_BY_KEY = new Map(VOCAB.map((w) => [wordKey(w), w]));
 const SENT_BY_ZH = new Map(SENTENCES.map((s) => [s.zh, s]));
 const CODE_RE = /^HSK(-[A-Z2-9]{4}){4}$/;
-const MODE_LABEL = { h2a: "汉字→Arti", a2h: "Arti→汉字", h2p: "汉字→Pinyin", p2h: "Pinyin→汉字", tr: "Terjemahan" };
+const MODE_LABEL = { h2a: "汉字→Arti", a2h: "Arti→汉字", h2p: "汉字→Pinyin", p2h: "Pinyin→汉字", tr: "Terjemahan", mock: "Mock test", bab: "Latihan bab" };
 
 function randStr(n, alphabet) {
   const a = new Uint8Array(n); crypto.getRandomValues(a);
@@ -1531,7 +1613,9 @@ function renderProgress() {
   $("pHistory").innerHTML = hist.length ? hist.map((s) => {
     const n = s.it.length, avg = Math.round(s.it.reduce((a, x) => a + x[1], 0) / n);
     const when = new Date(s.ts).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    return `<div class="hrow"><span>${when} · ${s.k === "v" ? "Kosakata" : "Kalimat"} ${MODE_LABEL[s.m] || ""} · ${n} soal</span><span>${s.k === "v" ? avg + "%" : "rata² " + avg}</span></div>`;
+    const kind = { v: "Kosakata", t: "Kalimat", x: "Ujian" }[s.k] || "";
+    const val = s.k === "v" ? avg + "%" : s.k === "x" ? `${Math.round(avg * 2)}/200` : "rata² " + avg;
+    return `<div class="hrow"><span>${when} · ${kind} ${MODE_LABEL[s.m] || ""} · ${n} soal</span><span>${val}</span></div>`;
   }).join("") : `<div class="empty">Belum ada riwayat.</div>`;
 
   $("pCode").value = P.code;
@@ -1581,7 +1665,7 @@ $("pImport").onchange = async (e) => {
     if (j.app !== "hsk1" || !Array.isArray(j.sessions)) throw new Error("bukan file backup HSK 1");
     let n = 0;
     for (const s of j.sessions) {
-      if (s && typeof s.id === "string" && /^[a-z0-9]{8,24}$/.test(s.id) && Array.isArray(s.it) && (s.k === "v" || s.k === "t") && MODE_LABEL[s.m]) {
+      if (s && typeof s.id === "string" && /^[a-z0-9]{8,24}$/.test(s.id) && Array.isArray(s.it) && (s.k === "v" || s.k === "t" || s.k === "x") && MODE_LABEL[s.m]) {
         if (mergeSession({ id: s.id, ts: +s.ts, k: s.k, m: s.m, it: s.it.filter((x) => Array.isArray(x) && typeof x[0] === "string" && x[1] >= 0 && x[1] <= 100) })) { P.dirty[s.id] = 1; n++; }
       }
     }
@@ -1601,5 +1685,318 @@ $("pReset").onclick = async () => {
   curSess = null; progSave(); renderProgress();
 };
 </script>
+<!-- EXAM:BEGIN -->
+<script>
+// Bank soal ujian — 模拟测练 workbook 新HSK教程 1 (bab 4–15) + 模拟试卷
+const EXAM = {"4":{"l1":[["老师好！",["🙋‍♂️","menyapa guru"],["👋","berpisah"],["🍽️","makan"]],["很高兴。",["😄","senang"],["😢","sedih"],["😴","mengantuk"]],["两个孩子。",["👧👦","dua anak"],["👨‍👩‍👧‍👦","keluarga berempat"],["🧒","satu anak"]]],"l2":[["她有多少个学生？",["十人","20个","三口人"],1],["您女儿多大？",["大","12岁","两千"],1]],"l3":[["女：你哥哥做什么工作？\n男：他是中文老师。",["👨‍🏫","guru di kelas"]],["男：请问这是谁？\n女：这是我女朋友。",["👫","pria dan wanita"]],["女：我有两个姐姐，你呢？\n男：我没有姐姐，我有一个妹妹。",["👧","anak perempuan"]]],"l4":[["我叫李文，我是中国人。","说话人是哪国人？",["中国人","泰国人","法国人"],0],["我不叫安妮，我叫白家月。","说话人叫什么名字？",["安妮","王一飞","白家月"],2]],"r1":[["老师，您好！",["🙋‍♂️","murid menyapa"]],["我家有四口人。",["👨‍👩‍👧‍👦","keluarga"]],["我哥哥今年20岁。",["🧑‍🎓","pemuda membawa buku"]]],"r2":[["她是谁？","我女朋友。"],["你是法国人吗？","是的。"],["您儿子多大？","他今年5岁。"]],"r3":[["她工作很＿。","忙"],["男：你们好吗？\n女：很好，我们很＿你。","想"]],"r4":[["我家有三口人，爸爸、妈妈和我。","说话人家里有：",["姐姐","三口人","四口人"],1],["她是法国人，我不是。","“她”是：",["法国人","中国人","泰国人"],0]]},"5":{"l1":[["做菜。",["🍳","memasak"],["🛒","belanja"],["📺","nonton TV"]],["四个人。",["👨‍👩‍👧‍👦","empat orang"],["👫","dua orang"],["🧍","satu orang"]],["六月十二日。",["📅","kalender 12 Juni"],["⏰","jam weker"],["🎂","kue ulang tahun"]]],"l2":[["你会做饭吗？",["我不会","我吃饺子","做面条儿"],0],["今天星期几？",["休息","星期四","五口人"],1]],"l3":[["男：你会做这个菜吗？\n女：我不会做。",["🍤","sepiring masakan"]],["女：今天几号？\n男：今天六月八号。",["📅","kalender"]],["男：这是我的新电脑。\n女：真好看！",["💻","laptop"]]],"l4":[["我喜欢吃饺子。","说话人喜欢吃什么？",["菜","饺子","面条儿"],1],["明天十号，我休息。","说话人几号休息？",["4号","10号","14号"],1]],"r1":[["王老师，再见。",["👋","melambai"]],["今天我休息。",["🛋️","bersantai di sofa"]],["我有一个儿子，他今年7岁。",["👦","anak laki-laki"]]],"r2":[["你去超市买什么？","面条儿。"],["你会做饭吗？","我不会。"],["今天几号？","5月6号。"]],"r3":[["今天＿号？","几"],["男：你的新电脑真＿！\n女：谢谢，我也很喜欢。","好看"]],"r4":[["我非常喜欢我的中文名字。","说话人喜欢什么？",["新电脑","中国菜","中文名字"],2],["今天8号，你几号休息？","说话人想知道什么？",["今天几号","哪天休息","星期几上班"],1]]},"6":{"l1":[["我的手机。",["📱","ponsel"],["💻","laptop"],["📚","buku"]],["一杯牛奶。",["🥛","segelas susu"],["☕","secangkir teh"],["💧","air putih"]],["吃面条。",["🍜","makan mi"],["🥟","makan pangsit"],["🍚","makan nasi"]]],"l2":[["明天你去哪儿买牛奶？",["超市","做饭","东西"],0],["你们怎么去？",["去","西安饭店","坐出租车"],2]],"l3":[["男：你的手机号是多少？\n女：我的手机号是13601493190。",["📱","dua orang melihat ponsel"]],["女：我们去那边的饭店吃晚饭吧！\n男：好的！",["🍽️","restoran"]],["男：你也是老师吗？\n女：是的，我也是老师。",["👩‍🏫","guru wanita di depan papan tulis"]]],"l4":[["我的电话号是5362805。","说话人的电话号是多少？",["5362805","5398205","5326085"],0],["我想吃面条，不想吃包子和饺子。","说话人想吃什么？",["包子","饺子","面条儿"],2]],"r1":[["我有一个新电脑。",["💻","laptop"]],["今天星期二。",["📅","kertas bertulis hari"]],["我想去超市买东西。",["🛒","rak supermarket"]]],"r2":[["你吃什么？","包子。"],["我们怎么去？","坐出租车。"],["这是老师的新电脑。","真好看！"]],"r3":[["我想买＿。","牛奶"],["男：我的手机号是13552721160。\n女：我＿你的手机号，你的电话号呢？","有"]],"r4":[["我家有三口人：爸爸、妈妈和我。","说话人家里有几口人？",["三口人","四口人","六口人"],0],["明天星期天，我休息，想去超市买牛奶。","说话人想买什么？",["菜","牛奶","饺子"],1]]},"7":{"l1":[["晚上八点。",["🌙","malam, jam 8"],["🌅","pagi"],["☀️","siang"]],["下午上课。",["🧑‍🏫","kelas sore"],["🛌","tidur"],["🍽️","makan"]],["买菜。",["🥬","beli sayur"],["📚","beli buku"],["👕","beli baju"]]],"l2":[["你们中午几点下课？",["10:00","12:00","12号"],1],["现在几点？",["8月","三分钟","7:10"],2]],"l3":[["女：我想吃西安饭店的包子，你去买吧！\n男：好，我下班去买。",["🥟","bakpao"]],["男：你怎么去超市？\n女：我坐出租车去。",["🚕","taksi di jalan kota"]],["女：我们星期日早上7点15见吧！\n男：好的！",["⏰","jam weker"]]],"l4":[["我晚上还上课呢，不能去看电影。","说话人晚上做什么？",["上课","上班","看电影"],0],["我现在去超市买些牛奶。","说话人现在去哪儿？",["饭店","菜店","超市"],2]],"r1":[["我在上课呢。",["🧑‍🏫","guru di kelas"]],["我下午有事，晚上7:00见吧。",["⏰","jam weker"]],["今天不上班，我去超市买东西。",["🛍️","belanja"]]],"r2":[["我们在哪儿见？","电影院。"],["现在几点？","早上七点半。"],["我们下午去超市吧。","对不起，我有课。"]],"r3":[["我们＿12:00下课。","中午"],["男：你现在在哪儿？\n女：我在＿呢。","医院"]],"r4":[["我今天早上八点半上课，十点十分下课。","说话人今天几点下课？",["8:30","10:10","10:20"],1],["妈妈今天休息，下午想去菜店买些菜。","妈妈下午想去菜店买：",["菜","饺子","牛奶"],0]]},"8":{"l1":[["书店里。",["📚","di toko buku"],["🏥","di rumah sakit"],["🛒","di supermarket"]],["桌子下的小猫。",["🐱","kucing di bawah meja"],["🐶","anjing"],["🪑","kursi kosong"]],["工作很忙。",["👨‍💻","sibuk bekerja"],["🛋️","bersantai"],["⚽","main bola"]]],"l2":[["小猫在哪儿？",["去学校","房间外","在吃东西"],1],["上午九点，你能到学校吗？",["我能到","我吃午饭","我不能工作"],0]],"l3":[["女：爸爸在哪儿？\n男：他在房间里呢。",["👨‍💻","pria bekerja di laptop dalam kamar"]],["男：我在学校吃午饭，你呢？\n女：我也在学校吃午饭。",["🍱","murid makan bersama"]],["女：学校外有一个小超市。\n男：好的，我们去那里买。",["🏪","rak-rak toko"]]],"l4":[["我今天上午有课，下午在学校书店里见吧。","说话人想在哪儿见？",["超市","饭店","学校书店"],2],["明天不上课，我们能去电影院看电影吗？","说话人想要做什么？",["去学校","看电影","去上班"],1]],"r1":[["你的手机在桌子上呢。",["📱","ponsel di meja"]],["我在学校吃午饭。",["🍜","makan siang"]],["这个医院里病人多，医生工作很忙。",["🏥","dokter dan perawat"]]],"r2":[["桌子上有什么？","饺子和面条儿。"],["她是谁？","我老师。"],["你爸爸在哪儿工作？","医院。"]],"r3":[["我的房间里＿一只小猫。","有"],["男：我们下午在书店见吧。\n女：好的，我7:00＿到。","能"]],"r4":[["昨天爸爸在医院工作，哥哥在家里休息，没去书店。","说话人的哥哥昨天：",["在家里","在书店","在医院工作"],0],["我喜欢吃米饭，我女朋友不喜欢。","说话人的女朋友不喜欢吃：",["米饭","包子","面条儿"],0]]},"9":{"l1":[["看电视。",["📺","nonton TV"],["📖","membaca"],["🎤","bernyanyi"]],["一本中文书。",["📕","sebuah buku"],["📱","ponsel"],["🥤","gelas"]],["在家读书。",["🏠📖","membaca di rumah"],["🏫","di sekolah"],["🚕","naik taksi"]]],"l2":[["那是谁的手机？",["书","我的","他的电脑"],1],["你星期日晚上做什么？",["星期天","孩子们","去外边唱歌"],2]],"l3":[["男：房间外边的小狗是谁的？\n女：是我的。",["🐶","anjing kecil putih"]],["女：你星期六去哪儿？\n男：我和女儿去超市买东西。",["🥦","ayah dan anak belanja sayur"]],["男：我下午在学校学习，你呢？\n女：我下午有事，不在学校。",["✏️","pria belajar dengan buku"]]],"l4":[["我哥哥上午八点上课，姐姐十点上课。","说话人的哥哥几点上课？",["上午8:00","上午10:00","晚上8:00"],0],["我想买书，我们下午在书店见吧。","说话人下午想去哪儿？",["菜店","书店","超市"],1]],"r1":[["妹妹和小狗今天在家里玩。",["👧🐶","anak dan anjing"]],["房间外有一只小猫。",["🐱","kucing"]],["这是我的第三个电脑。",["💻","laptop"]]],"r2":[["桌子上有什么？","一只小猫。"],["你今天下午在哪儿？","在家里。"],["你和谁在超市呢？","我女朋友。"]],"r3":[["我上午在学校＿，我们下午去看电影吧。","上课"],["男：我们下午几点在学校见？\n女：下午＿吧。","2:00"]],"r4":[["我有一只小狗，很漂亮，它是我的好朋友。","说话人有几只小狗？",["一","四","十一"],0],["星期天中午妈妈在做饭，我和妹妹在房间里玩。","说话人和妹妹在哪儿？",["外边","房间里","超市里"],1]]},"10":{"l1":[["水果便宜。",["🍊","buah murah"],["👕","baju"],["🚗","mobil"]],["三件衣服。",["👕👕👕","tiga baju"],["👟","sepatu"],["🍎🍎🍎","tiga apel"]],["买杯子。",["🥤","beli gelas"],["📱","beli ponsel"],["🍎","beli apel"]]],"l2":[["杯子多少钱一个？",["10:00","十块钱","十本书"],1],["我穿这件衣服怎么样？",["不贵","很好看","120元"],1]],"l3":[["女：请问，有杯子吗？\n男：有，12块钱一个。",["☕","tiga cangkir"]],["男：我喜欢这个手机，多少钱？\n女：3800元。",["📱","wanita memegang ponsel di toko"]],["女：您好，您买点儿什么？\n男：我买四个苹果。",["🍎","apel"]]],"l4":[["这家商店衣服真多，还很便宜。","这家商店的衣服怎么样？",["很多","真贵","不好看"],0],["这边的杯子六块钱一个，真便宜。","这边的杯子怎么样？",["很少","很便宜","很漂亮"],1]],"r1":[["请问，包子多少钱一个？",["🥟","bakpao"]],["这边的苹果真便宜。",["🍎","apel"]],["这些是男孩子穿的衣服。",["👕","baju di toko"]]],"r2":[["女孩子的衣服在哪儿？","在那边。"],["杯子多少钱一个？","十块钱。"],["请问这儿有牛奶吗？","对不起，没有。"]],"r3":[["那些苹果两＿钱一斤，很便宜。","块"],["男：这件衣服怎么样？\n女：很好看，10岁的男孩子能＿。","穿"]],"r4":[["我没有手机，今天想去商店买一个。","说话人想买什么？",["杯子","手机","水果"],1],["这件衣服很好看，你也能穿，买一件吧。","那件衣服：",["好看","便宜","很贵"],0]]},"11":{"l1":[["在开车。",["🚗","menyetir mobil"],["🚲","naik sepeda"],["🚶","berjalan kaki"]],["真高兴。",["😄","senang sekali"],["😢","sedih"],["😠","marah"]],["读大学。",["🎓","kuliah"],["🧒","anak SD"],["👨‍💼","bekerja"]]],"l2":[["弟弟和小朋友们正在做什么呢？",["不吃午饭","在外边玩","水果便宜"],1],["喂，你到没到饭店呢？",["能到","想去呢","没到呢"],2]],"l3":[["男：我去看电影，你去不去？\n女：我今天不去，我要去商店买衣服。",["👗","toko baju"]],["女：请问，你在读大学吗？\n男：对，我是大学生。",["🎒","mahasiswa membawa tas"]],["男：弟弟在做什么呢？\n女：他在睡觉呢。",["👶","bayi tidur"]]],"l4":[["妹妹对我说，她要去外边玩。","说话人的妹妹要去哪儿？",["超市","外边","房间里"],1],["这家饭店在超市的后边。","饭店在哪儿？",["学校后边","超市前边","超市后边"],2]],"r1":[["妈妈正在做饭呢。",["👩‍🍳","ibu memasak"]],["你今天不想去学校吗？",["🎒","ibu dan anak"]],["我和朋友们在外边玩呢。",["⛺","berkemah di luar"]]],"r2":[["你开车去吗？","不，我坐出租车。"],["你们学习忙不忙？","非常忙。"],["你在吃午饭吗？","没有，我在开车呢。"]],"r3":[["弟弟没起床，还在＿呢。","睡觉"],["男：喂，你到没到饭店呢？\n女：没到呢，我正在＿饭店在哪里呢。","找"]],"r4":[["我姐姐今年20岁，正在读大学呢，她学医。","说话人的姐姐是：",["老师","医生","大学生"],2],["我明天有事，要去学校找老师，不知道老师在不在。","说话人明天要去学校见：",["朋友","学生","老师"],2]]},"12":{"l1":[["好天气。",["☀️","cuaca cerah"],["🌧️","hujan"],["❄️","salju"]],["下大雪。",["🌨️","salju lebat"],["☀️","cerah"],["🌧️","hujan"]],["太冷了。",["🥶","kedinginan"],["🥵","kepanasan"],["😋","enak"]]],"l2":[["今天天气怎么样？",["在吃药","有点儿","不太好"],2],["外边热吗？",["下雪了","太热了","不喝水"],1]],"l3":[["男：医生，我的病怎么样？\n女：没大问题，回家喝些热水吧！",["🩺","dokter dan pasien"]],["女：下雨了？\n男：对，雨还很大！",["🌧️","taman saat hujan"]],["男：太冷了，你不觉得冷吗？\n女：我不冷，你穿的衣服太少了。",["🥶","pria kedinginan"]]],"l4":[["妈妈没在家，今天去医院看医生了。","说话人的妈妈今天去医院做什么了？",["看医生","看朋友","看病人"],0],["我昨天非常忙，今天白天不忙，在家休息了。","说话人今天白天做什么了？",["工作","休息","读书"],1]],"r1":[["我女儿生病了。",["🤒","anak sakit"]],["今天天不太好，下雪了。",["🌨️","jalan bersalju"]],["12:00了，你们怎么还在看电视？",["📺","menonton TV"]]],"r2":[["你怎么了？","我病了。"],["你想喝点儿什么？","热水。"],["你开车了？","对。"]],"r3":[["他＿了，没来上班。","生病"],["男：外边雨大吗？\n女：很大，我觉得有点儿＿。","冷"]],"r4":[["昨天的天气很好，我和朋友们去外边玩了。","说话人觉得昨天：",["天气好","雨不大","有点儿冷"],0],["老张去看病，医生说他要吃三天药。","医生说老张：",["要吃药","要多睡觉","要多喝水"],0]]},"13":{"l1":[["一些饺子。",["🥟","pangsit"],["🍞","roti"],["🍎","apel"]],["给你书。",["📕","memberi buku"],["☕","memberi teh"],["📱","memberi ponsel"]],["打电话。",["☎️","menelepon"],["📺","nonton TV"],["✍️","menulis"]]],"l2":[["请问您喝什么？",["给你","吃早饭","要一杯茶"],2],["我可以打电话吗？",["学习","不对","没问题"],2]],"l3":[["男：你吃早饭了吗？要不要吃面包？\n女：谢谢！给我一半吧！",["🍞","roti"]],["女：请问您要点儿什么？\n男：请给我一杯茶吧！",["🧑‍🍳","pelayan mencatat pesanan"]],["男：你觉得这家店怎么样？\n女：这儿的饺子很好吃！",["🥟","piring pangsit"]]],"l4":[["我明天休息，可以去找你玩吗？","说话人明天想做什么？",["问问题","找人玩","看医生"],1],["晚上下班后，我和朋友们去饭店吃饭了。","说话人下班后去哪儿吃饭了？",["饭店","学校","朋友家"],0]],"r1":[["她太小了，这个苹果给她一半吧。",["🍎","apel"]],["请给我一杯牛奶，谢谢。",["🥛","segelas susu"]],["我打电话问一下吧。",["☎️","telepon"]]],"r2":[["那里卖不卖手机？","不知道。"],["我会写了，谢谢老师。","不客气。"],["你要什么？","一个面包。"]],"r3":[["你看＿，你要什么？","一下"],["男：请坐，您要什么？\n女：请＿我一杯茶。","给"]],"r4":[["明天星期天，我们可以去饭店吃饺子吗？","明天是：",["星期五","星期六","星期日"],2],["爸爸今天在家里工作，我们不要去他的房间。","爸爸今天：",["在家里工作","做了面条儿","不能去公司"],0]]},"14":{"l1":[["不要说话。",["🤫","jangan bicara"],["🗣️","berbicara"],["🎤","bernyanyi"]],["写汉字。",["✍️","menulis hanzi"],["📖","membaca buku"],["⌨️","mengetik"]],["在火车上。",["🚆","di kereta"],["✈️","di pesawat"],["🚕","di taksi"]]],"l2":[["这些汉字你都会写了吗？",["都写","听见了","都会写了"],2],["你下了班去哪里？",["学习","超市","买面包"],1]],"l3":[["女：你在火车上睡觉了吗？\n男：没睡觉，我在手机上看了个电影。",["🚆","pria di kereta memegang ponsel"]],["男：你能写一下这两个汉字吗？\n女：可以，我都会写。",["📝","menulis di meja"]],["男：我下班了，现在想休息一下。\n女：好的，你休息吧！",["🛋️","pria santai sepulang kerja"]]],"l4":[["下课后，我去了商店。","说话人什么时候去了商店？",["下课后","上课前","回家后"],0],["弟弟有一只小狗，他还想要一只小猫。","说话人的弟弟有什么？",["小狗","小猫","小狗和小猫"],0]],"r1":[["王先生今天生病了，没来上班。",["🤧","pria sakit"]],["火车上，有的人在读书，有的人在睡觉。",["🚆","di kereta"]],["喂，他们都来我家了，你也来吧。",["📞","wanita menelepon"]]],"r2":[["谁去学校了？","我们都去了。"],["你下午没去医院吗？","是的，我睡了一觉。"],["你今天上午都忙了些什么？","写字、看书、吃饭。"]],"r3":[["我喝了一杯＿。","茶"],["男：上课了，请大家不要说话。\n女：好的，老师，我们＿不说话了。","都"]],"r4":[["服务员，我想问一下，我们的房间号是多少？","说话人想知道什么？",["时间","电话号","房间号"],2],["儿子和女儿都上小学了，他们会写很多字了。","说话人的两个孩子是：",["小学生","中学生","大学生"],0]]},"15":{"l1":[["喝茶。",["🍵","minum teh"],["🥛","minum susu"],["🍜","makan mi"]],["上飞机。",["✈️","naik pesawat"],["🚆","naik kereta"],["🚕","naik taksi"]],["吃晚饭。",["🍽️🌙","makan malam"],["🥐","sarapan"],["😴","tidur"]]],"l2":[["明天早上5点起床，早不早？",["太早了","没睡觉","不想去"],0],["这件衣服好看，那件呢？",["很多","也不贵","也很好看"],2]],"l3":[["女：这个茶好喝，那个茶也好喝。\n男：是的，我们也都喜欢喝。",["🍵","beberapa cangkir teh"]],["女：昨天下课后，我去超市买了一些菜和鸡蛋。你呢？\n男：我去商店买了件衣服。",["🛍️","toko baju"]],["男：王老师说，北京很大，很漂亮。\n女：是吗？我很想去！",["🏙️","gedung-gedung kota"]]],"l4":[["去年我们去了西安，今年想去北京。","说话人去年去了哪里？",["西安","北京","上海"],0],["坐飞机太贵了，我想坐火车去。","说话人想怎么去？",["坐飞机","坐火车","坐出租车"],1]],"r1":[["我家有五口人，我们现在住在北京。",["👨‍👩‍👧‍👦","keluarga"]],["这里有好吃的，还有好玩儿的。",["🎠","taman bermain"]],["现在我会说一点儿汉语，也会写一些汉字了。",["✍️","menulis hanzi"]]],"r2":[["你会写几个汉字？","十个。"],["谁上中学了？","我女儿。"],["你爱吃什么？","苹果。"]],"r3":[["今年我们都想去＿。","北京"],["男：我爱看电影，也爱唱歌。你呢？\n女：我喜欢看＿。","电视"]],"r4":[["明天星期天，儿子想去看一个电影。","儿子明天想：",["买电脑","打电话","看电影"],2],["下小雨了，小狗非常高兴，它喜欢小雨。","小狗喜欢：",["下小雨","下大雨","下小雪"],0]]},"mock":{"l1":[["一些饺子。",["🥟","pangsit"],["🍞","bakpao/roti"],["🍲","sup sayur"]],["看电视。",["📺","nonton TV"],["🎨","melukis"],["🍳","memasak"]],["在书店。",["📚","di toko buku"],["⚽","main bola"],["🛒","di supermarket"]],["八点零五分。",["🕗","jam 8:05"],["🕖","jam 7:00"],["🕥","jam 10:30"]],["哥哥和妹妹。",["👦👧","kakak laki-laki dan adik perempuan"],["👩‍🍼","ibu dan bayi"],["🧒🐶","anak dan anjing"]]],"l2":[["爸爸在做什么呢？",["哪里","打电话","做饭好吃"],1],["你下午要去哪儿？",["白天","生病了","水果店"],2],["那件衣服是你的吗？",["八元","不是","便宜"],1],["谁会说汉语？",["去年","很漂亮","我弟弟"],2],["有人叫你，你听见了吗？",["没有","再见","不要"],0]],"l3":[["女：椅子，100元一个。\n男：我要这两个。",["🪑","kursi"]],["男：你下午去哪儿了？\n女：我去电影院看电影了。",["🎬","penonton bioskop"]],["女：这几天太热了。\n男：我也觉得是。",["🥵","kepanasan di depan kipas"]],["女：喂！你晚上几点回家？\n男：不知道呢，今天病人多。",["👨‍⚕️☎️","pria menelepon di meja kerja"]],["男：孩子睡了。\n女：我们也休息吧。",["😴","tidur di sofa"]]],"l4":[["他是我的大学老师，今年六十岁了。","说话人的老师今年多大了？",["60岁","60多岁","70岁"],0],["我非常喜欢昨天买的新手机。","说话人买了什么？",["电脑","杯子","手机"],2],["女儿明天没有课，她很高兴。","谁明天不上课？",["女儿","妹妹","高女士"],0],["我想学做面包。","说话人想学做什么？",["包子","面包","面条儿"],1],["我现在太忙了，你中午再来找我吧！","什么时间可以找说话人？",["早上","中午","星期天"],1]],"r1":[["王先生是医生。",["👨‍⚕️","dokter"]],["姐姐上午去超市买了菜。",["🥬","belanja sayur"]],["今天的早饭是牛奶和鸡蛋。",["🥛🥚","susu dan telur"]],["我家有四口人，爸爸、妈妈、弟弟和我。",["👨‍👩‍👦‍👦","keluarga empat orang"]],["她和好朋友都爱唱歌。",["🎤","bernyanyi"]]],"r2":[["这是我的书，你的呢？","在桌子上。"],["你去哪儿买苹果？","商店。"],["昨天天气怎么样？","下雪了。"],["你和谁打电话呢？","我学生。"],["你下班了吗？","还没有。"]],"r3":[["大家都没吃＿呢。","晚饭"],["在今天的中文课上，我学了很多＿。","汉字"],["对不起，我不＿这个人。","认识"],["我和家人＿在北京。","住"],["男：这些东西可以卖多少钱？\n女：80＿。","块"]],"r4":[["下雨了，我们坐出租车回家吧。","说话人想怎么回家？",["开车","坐飞机","坐出租车"],2],["我儿子今年16岁了，正在上中学。","说话人的儿子是：",["小学生","中学生","大学生"],1],["小猫和小狗都在房间外睡觉呢。","小狗在：",["桌子下","房间里","房间外"],2],["我同学在这个学校工作很多年了，你有问题可以问他。","说话人的同学在哪儿上班？",["饭店","医院","学校"],2],["这个小朋友写字真好看。","那个小朋友：",["名字好听","写字好看","正在读书"],1]]}};
+/* ================= Ujian HSK 1 (模拟测试) =================
+   Bank soal EXAM dari 模拟测练 workbook bab 4–15 + 模拟试卷.
+   Audio dibacakan dengan suara Mandarin browser (naskah dari transkrip audio workbook). */
+const EX_SECS = {
+  L1: ["听力 · 第一部分", "Dengar frasa, pilih gambar yang tepat."],
+  L2: ["听力 · 第二部分", "Dengar pertanyaan, pilih jawaban yang tepat."],
+  L3: ["听力 · 第三部分", "Dengar dialog, pilih gambar yang paling cocok."],
+  L4: ["听力 · 第四部分", "Dengar kalimat dan pertanyaan, pilih jawaban yang tepat."],
+  R1: ["阅读 · 第一部分", "Pilih gambar yang paling cocok dengan kalimat."],
+  R2: ["阅读 · 第二部分", "Pasangkan pertanyaan dengan jawabannya."],
+  R3: ["阅读 · 第三部分", "Pilih kata yang tepat untuk mengisi titik-titik."],
+  R4: ["阅读 · 第四部分", "Baca kalimat lalu jawab pertanyaannya."],
+};
+const EX_ORDER = ["L1", "L2", "L3", "L4", "R1", "R2", "R3", "R4"];
+const EX_LESSONS = Object.keys(EXAM).map((k) => (k === "mock" ? k : +k));
+const exLessonName = (l) => (l === "mock" ? "模拟试卷" : "Bab " + l);
+const LETTERS = "ABCDEF";
+
+// kumpulan butir per tipe, setiap butir diberi id stabil (untuk progress)
+const EX_POOL = {};
+EX_ORDER.forEach((t) => (EX_POOL[t] = []));
+for (const l of EX_LESSONS) {
+  const b = EXAM[l], tag = l === "mock" ? "m" : l;
+  (b.l1 || []).forEach((x, i) => EX_POOL.L1.push({ l, id: `x${tag}a${i}`, a: x[0], pics: x.slice(1) }));
+  (b.l2 || []).forEach((x, i) => EX_POOL.L2.push({ l, id: `x${tag}b${i}`, a: x[0], o: x[1], c: x[2] }));
+  (b.l3 || []).forEach((x, i) => EX_POOL.L3.push({ l, id: `x${tag}c${i}`, a: x[0], pic: x[1] }));
+  (b.l4 || []).forEach((x, i) => EX_POOL.L4.push({ l, id: `x${tag}d${i}`, a: x[0], q: x[1], o: x[2], c: x[3] }));
+  (b.r1 || []).forEach((x, i) => EX_POOL.R1.push({ l, id: `x${tag}e${i}`, s: x[0], pic: x[1] }));
+  (b.r2 || []).forEach((x, i) => EX_POOL.R2.push({ l, id: `x${tag}f${i}`, q: x[0], ans: x[1] }));
+  (b.r3 || []).forEach((x, i) => EX_POOL.R3.push({ l, id: `x${tag}g${i}`, s: x[0], w: x[1] }));
+  (b.r4 || []).forEach((x, i) => EX_POOL.R4.push({ l, id: `x${tag}h${i}`, s: x[0], q: x[1], o: x[2], c: x[3] }));
+}
+const EX_BY_ID = new Map();
+EX_ORDER.forEach((t) => EX_POOL[t].forEach((it) => EX_BY_ID.set(it.id, { ...it, t })));
+
+/* ---------- Penyusunan soal ---------- */
+// ambil n butir dari pool tipe t (prioritas pelajaran terpilih), tanpa duplikat kunci
+function exPick(t, n, lessons, keyFn) {
+  const seen = new Set(), out = [];
+  const take = (arr) => { for (const it of arr) { if (out.length >= n) break; const k = keyFn ? keyFn(it) : it.id; if (!seen.has(k)) { seen.add(k); out.push(it); } } };
+  take(shuffle(EX_POOL[t].filter((it) => lessons.has(it.l))));
+  return out;
+}
+// opsi bersama untuk grup pencocokan: jawaban benar + pengecoh dari pool lain
+function exShared(items, valFn, t, total, keyFn = (v) => JSON.stringify(v)) {
+  const vals = items.map(valFn), keys = new Set(vals.map(keyFn));
+  const extra = [];
+  for (const it of shuffle(EX_POOL[t])) {
+    if (vals.length + extra.length >= total) break;
+    const v = valFn(it), k = keyFn(v);
+    if (!keys.has(k)) { keys.add(k); extra.push(v); }
+  }
+  const opts = shuffle([...vals, ...extra]);
+  return { opts, idx: vals.map((v) => opts.indexOf(v)) };
+}
+const picKey = (p) => p[0];
+function exBuild(lessons, counts, share) {
+  const qs = [];
+  const add = (t, it, extra) => qs.push({ t, it, ...extra });
+  // L1: 3 gambar per soal
+  exPick("L1", counts.L1, lessons).forEach((it) => {
+    const opts = shuffle(it.pics.map((p, i) => ({ p, ok: i === 0 })));
+    add("L1", it, { opts: opts.map((o) => ({ pic: o.p })), c: opts.findIndex((o) => o.ok) });
+  });
+  exPick("L2", counts.L2, lessons).forEach((it) => add("L2", it, { opts: it.o.map((x) => ({ txt: x })), c: it.c }));
+  { // L3: gambar bersama A–F
+    const items = exPick("L3", counts.L3, lessons, (it) => picKey(it.pic));
+    const sh = exShared(items, (it) => it.pic, "L3", items.length + share, picKey);
+    items.forEach((it, i) => add("L3", it, { opts: sh.opts.map((p) => ({ pic: p })), c: sh.idx[i], group: "L3" }));
+  }
+  exPick("L4", counts.L4, lessons).forEach((it) => add("L4", it, { opts: it.o.map((x) => ({ txt: x })), c: it.c }));
+  {
+    const items = exPick("R1", counts.R1, lessons, (it) => picKey(it.pic));
+    const sh = exShared(items, (it) => it.pic, "R1", items.length + share, picKey);
+    items.forEach((it, i) => add("R1", it, { opts: sh.opts.map((p) => ({ pic: p })), c: sh.idx[i], group: "R1" }));
+  }
+  {
+    const items = exPick("R2", counts.R2, lessons, (it) => it.ans);
+    const sh = exShared(items, (it) => it.ans, "R2", items.length + share);
+    items.forEach((it, i) => add("R2", it, { opts: sh.opts.map((x) => ({ txt: x })), c: sh.idx[i], group: "R2" }));
+  }
+  {
+    const items = exPick("R3", counts.R3, lessons, (it) => it.w);
+    const sh = exShared(items, (it) => it.w, "R3", items.length + share);
+    items.forEach((it, i) => add("R3", it, { opts: sh.opts.map((x) => ({ txt: x })), c: sh.idx[i], group: "R3" }));
+  }
+  exPick("R4", counts.R4, lessons).forEach((it) => add("R4", it, { opts: it.o.map((x) => ({ txt: x })), c: it.c }));
+  return qs;
+}
+
+/* ---------- Suara ---------- */
+let exVoices = [];
+const exLoadVoices = () => {
+  if (!("speechSynthesis" in window)) return;
+  exVoices = speechSynthesis.getVoices().filter((v) => /^zh[-_](CN|Hans)/i.test(v.lang) || v.lang === "zh");
+  const w = document.getElementById("exTts"); if (w) w.classList.toggle("hidden", exVoices.length > 0);
+};
+if ("speechSynthesis" in window) { exLoadVoices(); speechSynthesis.addEventListener?.("voiceschanged", exLoadVoices); }
+function exVoice(male) {
+  const m = exVoices.find((v) => /yunxi|yunyang|yunjian|kangkang|男|male/i.test(v.name));
+  const f = exVoices.find((v) => /xiaoxiao|xiaoyi|huihui|yaoyao|tingting|女|female|google/i.test(v.name)) || exVoices[0];
+  return male ? (m || f) : f;
+}
+let exPlayToken = 0;
+// naskah: array baris; baris "男：…" / "女：…" memakai suara pria/wanita, "问：…" dibacakan sebagai pertanyaan
+function exSpeakLines(lines, times) {
+  if (!("speechSynthesis" in window)) return Promise.resolve(false);
+  const token = ++exPlayToken;
+  speechSynthesis.cancel();
+  const seq = [];
+  for (let r = 0; r < times; r++) seq.push(...lines, r < times - 1 ? "__pause" : null);
+  return new Promise((resolve) => {
+    let i = 0;
+    const next = () => {
+      if (token !== exPlayToken) return resolve(false);
+      if (i >= seq.length) return resolve(true);
+      const raw = seq[i++];
+      if (raw === null) return next();
+      if (raw === "__pause") return setTimeout(next, 1500);
+      const m = raw.match(/^(男|女)：(.*)$/s);
+      const male = m ? m[1] === "男" : false;
+      const u = new SpeechSynthesisUtterance(m ? m[2] : raw);
+      u.lang = "zh-CN"; u.rate = exRate();
+      const v = exVoice(male); if (v) u.voice = v;
+      if (male && !(v && /yunxi|yunyang|yunjian|kangkang|男|male/i.test(v.name))) u.pitch = 0.6;
+      // pengaman: beberapa browser tidak memicu onend (mis. tanpa suara Mandarin)
+      let done = false;
+      const go = (ms) => { if (done) return; done = true; clearTimeout(guard); setTimeout(next, ms); };
+      const guard = setTimeout(() => go(0), 2500 + u.text.length * 450 / u.rate);
+      u.onend = () => go(450);
+      u.onerror = () => go(100);
+      speechSynthesis.speak(u);
+    };
+    next();
+  });
+}
+function exScript(q) {
+  const it = q.it;
+  if (q.t === "L1" || q.t === "L2") return [it.a];
+  if (q.t === "L3") return it.a.split("\n");
+  if (q.t === "L4") return [it.a, "问：" + it.q];
+  return [];
+}
+const exRate = () => (store.get("exSlow", false) ? 0.65 : 0.85);
+
+/* ---------- State & UI ---------- */
+let exMode = store.get("exMode", "mock");          // mock | bab
+let exLessonsOn = new Set(store.get("exLessons", EX_LESSONS));
+let exBab = store.get("exBab", 4);
+let exQs = [], exI = 0, exAns = [], exPlays = 0, exStartTs = 0;
+
+function exRenderSetup() {
+  const modes = [["mock", "Mock test acak", "40 soal · format HSK 1 · acak dari semua bab"], ["bab", "Latihan per bab", "20 soal 模拟测练 sesuai buku"]];
+  $("exModes").innerHTML = modes.map(([k, b, s]) => `<button class="mode ${exMode === k ? "on" : ""}" data-m="${k}"><b>${b}</b><small>${s}</small></button>`).join("");
+  $("exModes").querySelectorAll(".mode").forEach((b) => b.onclick = () => { exMode = b.dataset.m; store.set("exMode", exMode); exRenderSetup(); });
+  const L = $("exLessons");
+  if (exMode === "mock") {
+    $("exLessonLbl").textContent = "Ambil soal dari";
+    L.innerHTML = EX_LESSONS.map((l) => `<button class="chip ${exLessonsOn.has(l) ? "on" : ""}" data-l="${l}">${exLessonName(l)}</button>`).join("");
+    L.querySelectorAll(".chip").forEach((b) => b.onclick = () => {
+      const l = b.dataset.l === "mock" ? "mock" : +b.dataset.l;
+      exLessonsOn.has(l) ? exLessonsOn.delete(l) : exLessonsOn.add(l);
+      store.set("exLessons", [...exLessonsOn]); exRenderSetup();
+    });
+  } else {
+    $("exLessonLbl").textContent = "Bab";
+    L.innerHTML = EX_LESSONS.map((l) => `<button class="chip ${exBab === l ? "on" : ""}" data-l="${l}">${exLessonName(l)}</button>`).join("");
+    L.querySelectorAll(".chip").forEach((b) => b.onclick = () => { exBab = b.dataset.l === "mock" ? "mock" : +b.dataset.l; store.set("exBab", exBab); exRenderSetup(); });
+  }
+  $("exStart").disabled = exMode === "mock" && !exLessonsOn.size;
+  $("exInfo").textContent = exMode === "mock"
+    ? (exLessonsOn.size ? `${exLessonsOn.size} sumber dipilih` : "Pilih minimal satu")
+    : (exBab === "mock" ? "40 soal ujian latihan buku" : "20 soal");
+  $("exLimit").checked = store.get("exLimit", true);
+  $("exSlow").checked = store.get("exSlow", false);
+  $("exTts").classList.toggle("hidden", "speechSynthesis" in window && exVoices.length > 0);
+}
+$("exLimit").onchange = (e) => store.set("exLimit", e.target.checked);
+$("exSlow").onchange = (e) => store.set("exSlow", e.target.checked);
+
+function exShow(id) { ["exSetup", "exQuiz", "exResult"].forEach((s) => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+
+$("exStart").onclick = () => {
+  let qs;
+  if (exMode === "mock") {
+    qs = exBuild(exLessonsOn, { L1: 5, L2: 5, L3: 5, L4: 5, R1: 5, R2: 5, R3: 5, R4: 5 }, 1);
+  } else {
+    const b = EXAM[exBab], n = (k) => (b[k] || []).length;
+    qs = exBuild(new Set([exBab]), { L1: n("l1"), L2: n("l2"), L3: n("l3"), L4: n("l4"), R1: n("r1"), R2: n("r2"), R3: n("r3"), R4: n("r4") }, 1);
+  }
+  if (!qs.length) return;
+  exQs = qs; exI = 0; exAns = new Array(qs.length).fill(null); exStartTs = Date.now();
+  progBegin("x", exMode === "mock" ? "mock" : "bab");
+  exShow("exQuiz"); exRender(true);
+};
+
+function exOptHtml(o, i, sel) {
+  const k = `<span class="k">${LETTERS[i]}</span>`;
+  if (o.pic) return `<button class="exo pic ${sel === i ? "sel" : ""}" data-i="${i}">${k}<span class="emo">${esc(o.pic[0])}</span><span class="cap">${esc(o.pic[1])}</span></button>`;
+  return `<button class="opt zh2 ${sel === i ? "sel" : ""}" data-i="${i}">${k}<span>${esc(o.txt)}</span></button>`;
+}
+function exRender(autoplay) {
+  const q = exQs[exI], it = q.it, [title, inst] = EX_SECS[q.t];
+  const listening = q.t[0] === "L";
+  $("exProg").textContent = `Soal ${exI + 1} / ${exQs.length}`;
+  $("exSecName").textContent = `${listening ? "Menyimak" : "Membaca"} · ${exLessonName(it.l)}`;
+  $("exBar").style.width = `${(exI / exQs.length) * 100}%`;
+  $("exSec").innerHTML = `<b>${title}</b><span>${inst}</span>`;
+  let body = "";
+  if (listening) {
+    body = `<div class="exlisten"><button class="btn ghost" id="exPlay">🔊 Putar audio</button><div class="note" id="exPlayInfo"></div>
+      ${exVoices.length ? "" : `<details class="exnoaudio"><summary>Tidak ada suara Mandarin? Lihat naskah</summary><div class="exrv-s">${exScript(q).map(esc).join("<br>")}</div></details>`}</div>`;
+  } else if (q.t === "R1" || q.t === "R4") {
+    body = `<div class="sent exs">${esc(it.s)}</div>` + (q.t === "R4" ? `<div class="exq">★ ${esc(it.q)}</div>` : "");
+  } else if (q.t === "R2") {
+    body = `<div class="sent exs">${esc(it.q)}</div><div class="note">Pilih jawaban yang cocok:</div>`;
+  } else if (q.t === "R3") {
+    body = `<div class="sent exs">${esc(it.s).replace("＿", '<span class="blank">（　　）</span>').replace(/\n/g, "<br>")}</div>`;
+  }
+  $("exBody").innerHTML = body;
+  const grid = q.opts[0].pic ? (q.opts.length > 3 ? "pics6" : "pics3") : q.t === "R3" ? "words" : "";
+  $("exOpts").className = "opts " + grid;
+  $("exOpts").innerHTML = q.opts.map((o, i) => exOptHtml(o, i, exAns[exI])).join("");
+  $("exOpts").querySelectorAll("button").forEach((b) => b.onclick = () => exChoose(+b.dataset.i));
+  $("exNext").disabled = exAns[exI] === null;
+  $("exNext").textContent = exI === exQs.length - 1 ? "Selesai ✓" : "Lanjut →";
+  $("exPrev").disabled = exI === 0;
+  if (listening) {
+    exPlays = 0;
+    const play = () => {
+      const limit = store.get("exLimit", true);
+      if (limit && exPlays >= 1) return;
+      exPlays++;
+      $("exPlay").disabled = true; $("exPlayInfo").textContent = "Memutar 2× …";
+      exSpeakLines(exScript(q), 2).then((ok) => {
+        if (!$("exPlay")) return;
+        if (ok === false && !("speechSynthesis" in window)) { $("exPlayInfo").textContent = "Browser ini tidak mendukung suara."; return; }
+        const can = !store.get("exLimit", true);
+        $("exPlay").disabled = !can; $("exPlay").textContent = can ? "🔊 Putar lagi" : "🔊 Sudah diputar";
+        $("exPlayInfo").textContent = can ? "" : "Seperti ujian: audio diputar 2× saja.";
+      });
+    };
+    $("exPlay").onclick = play;
+    if (autoplay) setTimeout(play, 350);
+  } else if ("speechSynthesis" in window) { exPlayToken++; speechSynthesis.cancel(); }
+}
+function exChoose(i) {
+  exAns[exI] = i;
+  $("exOpts").querySelectorAll("button").forEach((b) => b.classList.toggle("sel", +b.dataset.i === i));
+  $("exNext").disabled = false;
+}
+$("exNext").onclick = () => {
+  if (exAns[exI] === null) return;
+  if (exI < exQs.length - 1) { exI++; exRender(true); } else exFinish();
+};
+$("exPrev").onclick = () => { if (exI > 0) { exI--; exRender(false); } };
+$("exQuit").onclick = () => {
+  if (exAns.some((a) => a !== null) && !confirm("Akhiri ujian sekarang? Soal yang belum dijawab dihitung salah.")) return;
+  if (exAns.some((a) => a !== null)) exFinish(); else { exPlayToken++; if ("speechSynthesis" in window) speechSynthesis.cancel(); exShow("exSetup"); exRenderSetup(); }
+};
+
+function exFinish() {
+  exPlayToken++; if ("speechSynthesis" in window) speechSynthesis.cancel();
+  let ls = 0, ln = 0, rs = 0, rn = 0;
+  exQs.forEach((q, i) => {
+    const ok = exAns[i] === q.c;
+    if (q.t[0] === "L") { ln++; if (ok) ls++; } else { rn++; if (ok) rs++; }
+    progRecord(q.it.id, ok ? 100 : 0);
+  });
+  progEnd();
+  const lsc = ln ? Math.round((ls / ln) * 100) : 0, rsc = rn ? Math.round((rs / rn) * 100) : 0, tot = lsc + rsc;
+  const pass = tot >= 120;
+  $("exScore").innerHTML = `${tot}<small>/200</small>`;
+  $("exScoreSub").innerHTML = `${pass ? "✓ Lulus" : "✗ Belum lulus"} (batas lulus 120) · ${Math.round((Date.now() - exStartTs) / 60000)} menit`;
+  $("exScoreSub").style.color = pass ? "var(--ok)" : "var(--bad)";
+  $("exParts").innerHTML = `<div class="tile"><b>${lsc}</b><span>听力 Menyimak · ${ls}/${ln} benar</span></div><div class="tile"><b>${rsc}</b><span>阅读 Membaca · ${rs}/${rn} benar</span></div>`;
+  const optTxt = (o) => (o.pic ? `${o.pic[0]} ${o.pic[1]}` : o.txt);
+  $("exReview").innerHTML = exQs.map((q, i) => {
+    const it = q.it, ok = exAns[i] === q.c, a = exAns[i];
+    let stem = "";
+    if (q.t[0] === "L") stem = exScript(q).map((x) => esc(x)).join("<br>");
+    else if (q.t === "R2") stem = esc(it.q);
+    else stem = esc(it.s).replace("＿", "（　）").replace(/\n/g, "<br>") + (q.t === "R4" ? `<br>★ ${esc(it.q)}` : "");
+    return `<div class="exrv ${ok ? "ok" : "bad"}"><div class="exrv-h">${ok ? "✓" : "✗"} ${i + 1}. ${EX_SECS[q.t][0]} <span class="note">· ${exLessonName(it.l)}</span></div>
+      <div class="exrv-s">${stem}</div>
+      <div class="note">Jawaban: <b>${LETTERS[q.c]}. ${esc(optTxt(q.opts[q.c]))}</b>${ok ? "" : ` · Anda: ${a === null ? "<i>kosong</i>" : `${LETTERS[a]}. ${esc(optTxt(q.opts[a]))}`}`}</div>
+      ${q.t[0] === "L" ? `<button class="speak" data-rv="${i}">🔊 dengar lagi</button>` : ""}</div>`;
+  }).join("");
+  $("exReview").querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => exSpeakLines(exScript(exQs[+b.dataset.rv]), 1));
+  $("exOnlyWrong").checked = false; $("exReview").classList.remove("onlywrong");
+  exShow("exResult");
+}
+$("exOnlyWrong").onchange = (e) => $("exReview").classList.toggle("onlywrong", e.target.checked);
+$("exAgain").onclick = () => { exShow("exSetup"); exRenderSetup(); };
+$("exRetry").onclick = () => $("exStart").onclick();
+
+document.addEventListener("keydown", (e) => {
+  if ($("tabExam").classList.contains("hidden") || $("exQuiz").classList.contains("hidden")) return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const k = e.key.toUpperCase(), n = parseInt(e.key, 10);
+  const i = n >= 1 && n <= 6 ? n - 1 : LETTERS.indexOf(k);
+  if (i >= 0 && i < exQs[exI].opts.length && k.length === 1) { exChoose(i); return; }
+  if (e.key === "Enter" && !$("exNext").disabled) { e.preventDefault(); $("exNext").onclick(); }
+  else if (e.key === " " && $("exPlay") && !$("exPlay").disabled) { e.preventDefault(); $("exPlay").click(); }
+});
+
+exRenderSetup();
+</script>
+<!-- EXAM:END -->
 </body>
 </html>
