@@ -124,6 +124,15 @@
   .tile span { color: var(--muted); font-size: 13px; }
   .tile .meter { height: 5px; background: var(--line); border-radius: 9px; margin-top: 8px; overflow: hidden; }
   .tile .meter i { display: block; height: 100%; background: var(--accent); }
+  .stack { display: flex !important; }
+  .mini.stack { display: inline-flex !important; }
+  .stack i, .legend i { flex: none; }
+  .l3 { background: var(--ok) !important; }
+  .l2 { background: color-mix(in srgb, var(--ok) 50%, transparent) !important; }
+  .l1 { background: color-mix(in srgb, var(--bad) 40%, transparent) !important; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .tile .legend { gap: 2px 8px; }
   .psec { margin-bottom: 12px; }
   .bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
   .bars i { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
@@ -173,6 +182,8 @@
 
     <label class="check"><input type="checkbox" id="optNama"> Sertakan nama diri (北京, 中国, …)</label>
     <label class="check"><input type="checkbox" id="optPinyin" checked> Tampilkan pinyin saat soal hanzi</label>
+    <label class="check"><input type="checkbox" id="optPrio" checked> Prioritaskan kata yang belum dikuasai</label>
+    <p class="note" style="margin:2px 0 0 26px">Urutan: yang terakhir salah → baru sekali benar → belum pernah muncul → sudah dikuasai.</p>
 
     <div class="row" style="margin-top:20px">
       <button class="btn" id="start">Mulai</button>
@@ -283,7 +294,8 @@
     <div class="panel psec">
       <div class="label">Penguasaan per pelajaran</div>
       <table class="ltable" id="pLessons"></table>
-      <p class="note">Kata dikuasai = 2 jawaban terakhir benar. Kalimat dikuasai = skor terakhir ≥ 80.</p>
+      <div class="legend" style="margin-top:10px"><span><i class="l3"></i>dikuasai — benar 2x berturut-turut</span><span><i class="l2"></i>benar — jawaban terakhir benar</span><span><i class="l1"></i>dilatih — jawaban terakhir salah</span></div>
+      <p class="note">Untuk kalimat, "benar" berarti skor ≥ 80.</p>
     </div>
 
     <div class="panel psec">
@@ -722,6 +734,8 @@ function renderSetup() {
   store.set("lessons", [...lessonsOn]); store.set("mode", mode); store.set("size", size);
 }
 $("optNama").onchange = renderSetup;
+$("optPrio").checked = store.get("prio", true);
+$("optPrio").onchange = () => store.set("prio", $("optPrio").checked);
 
 function pool() {
   const nama = $("optNama").checked;
@@ -829,7 +843,14 @@ function speak() {
 }
 
 $("start").onclick = () => {
-  const p = shuffle(pool());
+  let p = shuffle(pool());
+  if ($("optPrio").checked && size !== "Semua") {
+    // tingkat 1 (terakhir salah) → 2 (sekali benar) → 0 (belum pernah) → 3 (dikuasai); acak di dalam tiap kelompok
+    const S = computeStats(), rank = [2, 0, 1, 3];
+    const lv = new Map(p.map((w) => [w, S.wordLevel(wordKey(w))]));
+    p = p.sort((a, b) => rank[lv.get(a)] - rank[lv.get(b)]);
+    p = shuffle(p.slice(0, size)); // soal terpilih tetap diacak urutannya
+  }
   startQuiz(size === "Semua" ? p : p.slice(0, size));
 };
 $("next").onclick = () => { idx++; nextQ(); };
@@ -1426,13 +1447,19 @@ function computeStats() {
       }
     }
   }
-  const wordMastered = (h) => h.length >= 2 && h[h.length - 1] >= 100 && h[h.length - 2] >= 100;
-  const sentMastered = (h) => h.length >= 1 && h[h.length - 1] >= 80;
+  // Tingkat: 0 belum dilatih · 1 dilatih (terakhir salah) · 2 benar (terakhir benar) · 3 dikuasai (2x benar beruntun)
+  const level = (h, pass) => !h || !h.length ? 0
+    : h[h.length - 1] < pass ? 1
+    : h.length >= 2 && h[h.length - 2] >= pass ? 3 : 2;
+  const wordLevel = (key) => level(words.get(key), 100);
+  const sentLevel = (zh) => level(sents.get(zh), 80);
+  const wordMastered = (h) => level(h, 100) === 3;
+  const sentMastered = (h) => level(h, 80) === 3;
   // streak: hari berturut-turut sampai hari ini (atau kemarin jika hari ini belum latihan)
   let streak = 0; const d = new Date();
   if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
   while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
-  return { sessions, words, sents, days, answers, vocabOk, vocabN, streak, wordMastered, sentMastered };
+  return { sessions, words, sents, days, answers, vocabOk, vocabN, streak, wordMastered, sentMastered, wordLevel, sentLevel };
 }
 
 /* ---------------- Tampilan ---------------- */
@@ -1440,12 +1467,23 @@ let weakWordList = [], weakSentList = [];
 
 function renderProgress() {
   const S = computeStats();
-  const wm = VOCAB.filter((w) => S.wordMastered(S.words.get(wordKey(w)) || [])).length;
-  const sm = SENTENCES.filter((s) => S.sentMastered(S.sents.get(s.zh) || [])).length;
-  const tile = (big, label, pct) => `<div class="tile"><b>${big}</b><span>${label}</span>${pct != null ? `<div class="meter"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+  // hitung jumlah per tingkat: c[1]=dilatih(salah), c[2]=benar, c[3]=dikuasai
+  const tally = (items, lv) => items.reduce((c, x) => (c[lv(x)]++, c), [0, 0, 0, 0]);
+  const wc = tally(VOCAB, (w) => S.wordLevel(wordKey(w)));
+  const sc = tally(SENTENCES, (s) => S.sentLevel(s.zh));
+  // meter bertumpuk: dikuasai (gelap) · benar (sedang) · dilatih (muda)
+  const stack = (c, total) => `<div class="meter stack">` +
+    `<i class="l3" style="width:${c[3] / total * 100}%"></i><i class="l2" style="width:${c[2] / total * 100}%"></i><i class="l1" style="width:${c[1] / total * 100}%"></i></div>`;
+  const levelTile = (c, total, noun, passTxt) => {
+    const benar = c[2] + c[3], dilatih = c[1] + c[2] + c[3];
+    return `<div class="tile"><b>${benar}<small style="font-size:14px;color:var(--muted)">/${total}</small></b>` +
+      `<span>${noun} ${passTxt}</span>${stack(c, total)}` +
+      `<div class="legend"><span><i class="l3"></i>${c[3]} dikuasai</span><span><i class="l2"></i>${benar} benar</span><span><i class="l1"></i>${dilatih} dilatih</span></div></div>`;
+  };
+  const tile = (big, label) => `<div class="tile"><b>${big}</b><span>${label}</span></div>`;
   $("pTiles").innerHTML =
-    tile(`${wm}<small style="font-size:14px;color:var(--muted)">/${VOCAB.length}</small>`, "kata dikuasai", Math.round(wm / VOCAB.length * 100)) +
-    tile(`${sm}<small style="font-size:14px;color:var(--muted)">/${SENTENCES.length}</small>`, "kalimat dikuasai", Math.round(sm / SENTENCES.length * 100)) +
+    levelTile(wc, VOCAB.length, "kata", "dijawab benar") +
+    levelTile(sc, SENTENCES.length, "kalimat", "skor ≥ 80") +
     tile(`${S.streak} 🔥`, "hari beruntun") +
     tile(S.answers, S.vocabN ? `jawaban · akurasi kosakata ${Math.round(S.vocabOk / S.vocabN * 100)}%` : "jawaban");
 
@@ -1458,13 +1496,13 @@ function renderProgress() {
   $("pBarFrom").textContent = counts[0][0].toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 
   // per pelajaran
-  const mini = (a, b) => `<span class="mini"><i style="width:${b ? a / b * 100 : 0}%"></i></span>${a}/${b}`;
-  let rows = `<tr><th>Pel.</th><th>Kosakata</th><th>Kalimat</th></tr>`;
+  const mini = (c, n) => `<span class="mini stack" title="${c[3]} dikuasai · ${c[2] + c[3]} benar · ${c[1] + c[2] + c[3]} dilatih dari ${n}">` +
+    `<i class="l3" style="width:${c[3] / n * 100}%"></i><i class="l2" style="width:${c[2] / n * 100}%"></i><i class="l1" style="width:${c[1] / n * 100}%"></i></span>${c[2] + c[3]}/${n}`;
+  let rows = `<tr><th>Pel.</th><th>Kosakata (benar)</th><th>Kalimat (≥ 80)</th></tr>`;
   for (let l = 1; l <= 15; l++) {
     const ws = VOCAB.filter((w) => w.lesson === l && !w.nama), ss = SENTENCES.filter((s) => s.l === l);
-    const a = ws.filter((w) => S.wordMastered(S.words.get(wordKey(w)) || [])).length;
-    const b = ss.filter((s) => S.sentMastered(S.sents.get(s.zh) || [])).length;
-    rows += `<tr><td>${l}</td><td>${mini(a, ws.length)}</td><td>${mini(b, ss.length)}</td></tr>`;
+    rows += `<tr><td>${l}</td><td>${mini(tally(ws, (w) => S.wordLevel(wordKey(w))), ws.length)}</td>` +
+      `<td>${mini(tally(ss, (s) => S.sentLevel(s.zh)), ss.length)}</td></tr>`;
   }
   $("pLessons").innerHTML = rows;
 
@@ -1480,7 +1518,7 @@ function renderProgress() {
   $("pDrillWords").classList.toggle("hidden", !weakWordList.length);
 
   weakSentList = [...S.sents.entries()]
-    .filter(([, h]) => !S.sentMastered(h))
+    .filter(([, h]) => h[h.length - 1] < 80)
     .map(([zh, h]) => ({ s: SENT_BY_ZH.get(zh), last: h[h.length - 1] }))
     .sort((a, b) => a.last - b.last).slice(0, 10);
   $("pWeakSent").innerHTML = weakSentList.length
