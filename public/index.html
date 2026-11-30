@@ -115,6 +115,37 @@
   details.set summary { cursor: pointer; font-size: 14px; color: var(--muted); }
   .btnrow { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
   .btnrow .btn { flex: 1; }
+
+  /* progress */
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (min-width: 560px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .tile b { display: block; font-size: 26px; line-height: 1.1; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .tile .meter { height: 5px; background: var(--line); border-radius: 9px; margin-top: 8px; overflow: hidden; }
+  .tile .meter i { display: block; height: 100%; background: var(--accent); }
+  .psec { margin-bottom: 12px; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
+  .bars i { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
+  .bars i.zero { background: var(--line); }
+  .barx { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .ltable td { padding: 7px 4px; font-size: 14px; }
+  .ltable th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px; }
+  .mini { display: inline-block; width: 60px; height: 6px; background: var(--line); border-radius: 9px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .mini i { display: block; height: 100%; background: var(--ok); }
+  .wlist { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wchip { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+  .wchip .zh { font-size: 20px; font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif; margin-right: 4px; }
+  .wchip small { color: var(--bad); }
+  .hrow { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .hrow:first-child { border-top: 0; }
+  .hrow > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .hrow > span:last-child { font-weight: 700; white-space: nowrap; }
+  .coderow { display: flex; gap: 6px; }
+  .coderow input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .coderow .btn { padding: 10px 12px; font-size: 14px; }
+  .btn.danger { color: var(--bad); border-color: var(--bad); }
+  .empty { color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
@@ -124,7 +155,8 @@
 
   <div class="tabs">
     <button class="tab on" data-tab="tabVocab">Kosakata</button>
-    <button class="tab" data-tab="tabTrans">Terjemahan Kalimat</button>
+    <button class="tab" data-tab="tabTrans">Terjemahan</button>
+    <button class="tab" data-tab="tabProg">Progress</button>
   </div>
 
   <div id="tabVocab">
@@ -238,6 +270,62 @@
       <div id="tList"></div>
     </div>
   </div><!-- /tabTrans -->
+
+  <div id="tabProg" class="hidden">
+    <div class="tiles" id="pTiles"></div>
+
+    <div class="panel psec">
+      <div class="label">Aktivitas 30 hari terakhir</div>
+      <div class="bars" id="pBars"></div>
+      <div class="barx"><span id="pBarFrom"></span><span>hari ini</span></div>
+    </div>
+
+    <div class="panel psec">
+      <div class="label">Penguasaan per pelajaran</div>
+      <table class="ltable" id="pLessons"></table>
+      <p class="note">Kata dikuasai = 2 jawaban terakhir benar. Kalimat dikuasai = skor terakhir ≥ 80.</p>
+    </div>
+
+    <div class="panel psec">
+      <div class="label">Kata yang perlu dilatih</div>
+      <div id="pWeakWords"></div>
+      <button class="btn" id="pDrillWords" style="margin-top:12px">Latih kata-kata ini</button>
+    </div>
+
+    <div class="panel psec">
+      <div class="label">Kalimat yang perlu dilatih</div>
+      <div id="pWeakSent"></div>
+      <button class="btn" id="pDrillSent" style="margin-top:12px">Latih kalimat-kalimat ini</button>
+    </div>
+
+    <div class="panel psec">
+      <div class="label">Riwayat latihan</div>
+      <div id="pHistory"></div>
+    </div>
+
+    <div class="panel psec">
+      <div class="label">Sinkron antar perangkat</div>
+      <div id="pSyncStatus" class="note" style="margin-top:0"></div>
+      <div id="pSyncBox">
+        <p class="note">Kode ini adalah kunci progress Anda. Masukkan kode yang sama di HP/laptop lain untuk menggabungkan progress. <b>Jangan dibagikan</b> — siapa pun yang punya kode ini bisa melihat dan menghapus progress Anda.</p>
+        <div class="coderow">
+          <input type="password" id="pCode" readonly>
+          <button class="btn ghost" id="pShow">Lihat</button>
+          <button class="btn ghost" id="pCopy">Salin</button>
+        </div>
+        <div class="label">Pakai kode dari perangkat lain</div>
+        <div class="coderow">
+          <input type="text" id="pNewCode" placeholder="HSK-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+          <button class="btn ghost" id="pUseCode">Pakai</button>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" id="pExport">Unduh backup</button>
+        <label class="btn ghost" style="text-align:center">Pulihkan backup<input type="file" id="pImport" accept="application/json" hidden></label>
+      </div>
+      <button class="btn ghost danger" id="pReset" style="margin-top:8px;width:100%">Hapus semua progress</button>
+    </div>
+  </div><!-- /tabProg -->
 </div>
 
 <script>
@@ -649,6 +737,7 @@ let queue = [], idx = 0, correct = 0, wrong = [], current = null, answered = fal
 
 function startQuiz(words) {
   queue = words; idx = 0; correct = 0; wrong = [];
+  progBegin("v", mode);
   show("quiz"); nextQ();
 }
 
@@ -705,6 +794,7 @@ function choose(btn, w) {
     if (b._w === current) b.classList.add("ok");
   });
   if (ok) correct++; else { btn.classList.add("bad"); wrong.push(current); }
+  progRecord(wordKey(current), ok ? 100 : 0);
   const fb = $("fb");
   fb.className = "fb show " + (ok ? "ok" : "bad");
   fb.innerHTML = `${ok ? "✓ Benar!" : "✗ Salah."} <span class="w">${current.hanzi}</span> · ${current.pinyin} · ${current.arti}`;
@@ -716,6 +806,7 @@ function choose(btn, w) {
 }
 
 function finish() {
+  progEnd();
   show("result");
   const n = queue.length, pct = Math.round(correct / n * 100);
   $("scoreTxt").textContent = `${correct} / ${n}`;
@@ -1044,10 +1135,12 @@ DIALOGS.forEach((d) => d.lines.forEach((ln, i) => {
 /* ---------------- Tabs ---------------- */
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  ["tabVocab", "tabTrans"].forEach((id) => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+  ["tabVocab", "tabTrans", "tabProg"].forEach((id) => $(id).classList.toggle("hidden", id !== b.dataset.tab));
+  if (b.dataset.tab === "tabProg") progOpen();
   store.set("tab", b.dataset.tab);
 });
-if (store.get("tab", "tabVocab") === "tabTrans") document.querySelector('[data-tab="tabTrans"]').click();
+// dipulihkan setelah semua skrip (termasuk modul progress) selesai dimuat
+document.addEventListener("DOMContentLoaded", () => { const t = store.get("tab", "tabVocab"); if (t !== "tabVocab") document.querySelector(`[data-tab="${t}"]`)?.click(); });
 
 /* ---------------- Setup ---------------- */
 let tLessonsOn = new Set(store.get("tLessons", [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]));
@@ -1077,10 +1170,12 @@ function tRenderSetup() {
 let aiReady = false;
 fetch("/api/status").then((r) => r.json()).then((s) => {
   aiReady = !!s.ai;
+  progSetServer(!!s.sync);
   $("tAiStatus").textContent = aiReady
     ? "✓ Penilai AI aktif — jawaban dinilai berdasarkan makna, gaya peranakan boleh."
     : "Penilai AI belum aktif (AI_KEY belum diset). Anda bisa menilai sendiri dengan melihat terjemahan acuan.";
 }).catch(() => {
+  progSetServer(false);
   $("tAiStatus").textContent = "Dibuka tanpa server — penilai AI tidak tersedia. Anda bisa menilai sendiri dengan melihat terjemahan acuan.";
 });
 
@@ -1094,7 +1189,7 @@ $("tStart").onclick = () => {
   if (tOrder === "acak") p = shuffle(p);
   tStartQuiz(tSize === "Semua" ? p : p.slice(0, tSize));
 };
-function tStartQuiz(list) { tQueue = list; tIdx = 0; tResults = []; tShow("tQuiz"); window.scrollTo(0, 0); tNextQ(); }
+function tStartQuiz(list) { tQueue = list; tIdx = 0; tResults = []; progBegin("t", "tr"); tShow("tQuiz"); window.scrollTo(0, 0); tNextQ(); }
 
 function tNextQ() {
   if (tIdx >= tQueue.length) return tFinish();
@@ -1166,7 +1261,7 @@ $("tSkip").onclick = () => {
   g.innerHTML = `<div class="ref" style="color:inherit"><b>Acuan:</b> ${esc(tCur.id)}</div>`;
   $("tNext").className = "btn next show";
 };
-function tRecord(ans, score, r) { tDone = true; tResults.push({ s: tCur, ans, score, r }); }
+function tRecord(ans, score, r) { tDone = true; tResults.push({ s: tCur, ans, score, r }); progRecord(tCur.zh, score); }
 
 async function gradeWithAI(s, ans) {
   const ctrl = new AbortController(); const to = setTimeout(() => ctrl.abort(), 35000);
@@ -1182,6 +1277,7 @@ async function gradeWithAI(s, ans) {
 }
 
 function tFinish() {
+  progEnd();
   tShow("tResult"); window.scrollTo(0, 0);
   const n = tResults.length || 1;
   const avg = Math.round(tResults.reduce((a, r) => a + r.score, 0) / n);
@@ -1216,6 +1312,256 @@ document.addEventListener("keydown", (e) => {
 });
 
 tRenderSetup();
+</script>
+
+<script>
+/* =========================================================
+   PROGRESS — dicatat per jawaban, disimpan di browser, lalu
+   disinkronkan ke server (Postgres) memakai kode sinkron rahasia.
+   Unit data = sesi latihan: {id, ts, k:"v"|"t", m:mode, it:[[kunci, skor0-100], ...]}
+   ========================================================= */
+const wordKey = (w) => w.hanzi + "|" + w.pinyin;
+const WORD_BY_KEY = new Map(VOCAB.map((w) => [wordKey(w), w]));
+const SENT_BY_ZH = new Map(SENTENCES.map((s) => [s.zh, s]));
+const CODE_RE = /^HSK(-[A-Z2-9]{4}){4}$/;
+const MODE_LABEL = { h2a: "汉字→Arti", a2h: "Arti→汉字", h2p: "汉字→Pinyin", p2h: "Pinyin→汉字", tr: "Terjemahan" };
+
+function randStr(n, alphabet) {
+  const a = new Uint8Array(n); crypto.getRandomValues(a);
+  return [...a].map((x) => alphabet[x % alphabet.length]).join("");
+}
+const newCode = () => "HSK-" + randStr(16, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789").match(/.{4}/g).join("-");
+const newId = () => randStr(14, "abcdefghijklmnopqrstuvwxyz0123456789");
+
+function progLoad() {
+  const p = store.get("prog", null);
+  if (p && p.v === 1 && CODE_RE.test(p.code) && p.sessions) return p;
+  return { v: 1, code: newCode(), sessions: {}, dirty: {}, lastSync: 0 };
+}
+let P = progLoad();
+const progSave = () => store.set("prog", P);
+progSave();
+
+let curSess = null, syncTimer = null, serverSync = false, syncing = false, syncErr = "";
+
+function progBegin(k, m) { curSess = { id: newId(), ts: Date.now(), k, m, it: [] }; }
+function progRecord(key, score) {
+  if (!curSess) return;
+  curSess.it.push([key, Math.round(score)]);
+  P.sessions[curSess.id] = curSess; P.dirty[curSess.id] = 1;
+  progSave();
+  clearTimeout(syncTimer); syncTimer = setTimeout(progSync, 5000);
+}
+function progEnd() { curSess = null; clearTimeout(syncTimer); progSync(); }
+function progSetServer(ok) { serverSync = ok; progSync(); renderSyncStatus(); }
+
+/* ---------------- Sinkron ---------------- */
+function mergeSession(s) {
+  if (!s || !s.id || !Array.isArray(s.it)) return false;
+  const mine = P.sessions[s.id];
+  if (mine && mine.it.length >= s.it.length) return false;
+  P.sessions[s.id] = s; return true;
+}
+
+async function progSync(opts = {}) {
+  if (!serverSync || syncing) return;
+  syncing = true;
+  try {
+    let pulled = 0;
+    // kirim dalam beberapa batch (server menerima maks. 50 sesi per permintaan)
+    do {
+      const ids = Object.keys(P.dirty).slice(0, 50);
+      const sentLen = Object.fromEntries(ids.map((id) => [id, P.sessions[id]?.it.length || 0]));
+      const have = Object.fromEntries(Object.values(P.sessions).map((s) => [s.id, s.it.length]));
+      const res = await fetch("/api/sync", {
+        method: "POST", keepalive: !!opts.keepalive,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: P.code, have, push: ids.map((id) => P.sessions[id]).filter(Boolean) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      for (const id of ids) if ((P.sessions[id]?.it.length || 0) === sentLen[id]) delete P.dirty[id];
+      for (const s of data.pull || []) if (mergeSession(s)) pulled++;
+      if (!ids.length) break;
+    } while (Object.keys(P.dirty).length && !opts.keepalive);
+    P.lastSync = Date.now(); syncErr = "";
+    progSave();
+    if (pulled && !$("tabProg").classList.contains("hidden")) renderProgress();
+  } catch (e) {
+    syncErr = e.message;
+  } finally {
+    syncing = false; renderSyncStatus();
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && Object.keys(P.dirty).length) progSync({ keepalive: true });
+});
+
+function renderSyncStatus() {
+  const el = $("pSyncStatus"); if (!el) return;
+  $("pSyncBox").classList.toggle("hidden", !serverSync);
+  const pending = Object.keys(P.dirty).length;
+  if (!serverSync) el.textContent = "Sinkron server belum aktif — progress hanya tersimpan di browser ini. Gunakan backup untuk memindahkan.";
+  else if (syncErr) el.textContent = `⚠ Gagal sinkron: ${syncErr}. Progress tetap aman di browser ini dan akan dicoba lagi.`;
+  else if (syncing) el.textContent = "Menyinkronkan…";
+  else if (P.lastSync) el.textContent = `✓ Tersinkron ${new Date(P.lastSync).toLocaleString("id-ID")}${pending ? ` · ${pending} sesi menunggu` : ""}`;
+  else el.textContent = "Belum pernah sinkron.";
+}
+
+/* ---------------- Statistik ---------------- */
+function computeStats() {
+  const sessions = Object.values(P.sessions).sort((a, b) => a.ts - b.ts);
+  const words = new Map(), sents = new Map(), days = new Map();
+  let answers = 0, vocabOk = 0, vocabN = 0;
+  for (const s of sessions) {
+    const day = new Date(s.ts).toDateString();
+    days.set(day, (days.get(day) || 0) + s.it.length);
+    for (const [key, score] of s.it) {
+      answers++;
+      if (s.k === "v" && WORD_BY_KEY.has(key)) {
+        (words.get(key) || words.set(key, []).get(key)).push(score);
+        vocabN++; if (score >= 100) vocabOk++;
+      } else if (s.k === "t" && SENT_BY_ZH.has(key)) {
+        (sents.get(key) || sents.set(key, []).get(key)).push(score);
+      }
+    }
+  }
+  const wordMastered = (h) => h.length >= 2 && h[h.length - 1] >= 100 && h[h.length - 2] >= 100;
+  const sentMastered = (h) => h.length >= 1 && h[h.length - 1] >= 80;
+  // streak: hari berturut-turut sampai hari ini (atau kemarin jika hari ini belum latihan)
+  let streak = 0; const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+  return { sessions, words, sents, days, answers, vocabOk, vocabN, streak, wordMastered, sentMastered };
+}
+
+/* ---------------- Tampilan ---------------- */
+let weakWordList = [], weakSentList = [];
+
+function renderProgress() {
+  const S = computeStats();
+  const wm = VOCAB.filter((w) => S.wordMastered(S.words.get(wordKey(w)) || [])).length;
+  const sm = SENTENCES.filter((s) => S.sentMastered(S.sents.get(s.zh) || [])).length;
+  const tile = (big, label, pct) => `<div class="tile"><b>${big}</b><span>${label}</span>${pct != null ? `<div class="meter"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+  $("pTiles").innerHTML =
+    tile(`${wm}<small style="font-size:14px;color:var(--muted)">/${VOCAB.length}</small>`, "kata dikuasai", Math.round(wm / VOCAB.length * 100)) +
+    tile(`${sm}<small style="font-size:14px;color:var(--muted)">/${SENTENCES.length}</small>`, "kalimat dikuasai", Math.round(sm / SENTENCES.length * 100)) +
+    tile(`${S.streak} 🔥`, "hari beruntun") +
+    tile(S.answers, S.vocabN ? `jawaban · akurasi kosakata ${Math.round(S.vocabOk / S.vocabN * 100)}%` : "jawaban");
+
+  // aktivitas 30 hari
+  const counts = [];
+  for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); counts.push([d, S.days.get(d.toDateString()) || 0]); }
+  const max = Math.max(1, ...counts.map((c) => c[1]));
+  $("pBars").innerHTML = counts.map(([d, n]) =>
+    `<i class="${n ? "" : "zero"}" style="height:${n ? Math.max(6, n / max * 100) : 2}%" title="${d.toLocaleDateString("id-ID")}: ${n} jawaban"></i>`).join("");
+  $("pBarFrom").textContent = counts[0][0].toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+
+  // per pelajaran
+  const mini = (a, b) => `<span class="mini"><i style="width:${b ? a / b * 100 : 0}%"></i></span>${a}/${b}`;
+  let rows = `<tr><th>Pel.</th><th>Kosakata</th><th>Kalimat</th></tr>`;
+  for (let l = 1; l <= 15; l++) {
+    const ws = VOCAB.filter((w) => w.lesson === l && !w.nama), ss = SENTENCES.filter((s) => s.l === l);
+    const a = ws.filter((w) => S.wordMastered(S.words.get(wordKey(w)) || [])).length;
+    const b = ss.filter((s) => S.sentMastered(S.sents.get(s.zh) || [])).length;
+    rows += `<tr><td>${l}</td><td>${mini(a, ws.length)}</td><td>${mini(b, ss.length)}</td></tr>`;
+  }
+  $("pLessons").innerHTML = rows;
+
+  // kata lemah: sudah pernah dijawab, belum dikuasai; yang terakhir salah & tingkat salah tinggi duluan
+  weakWordList = [...S.words.entries()]
+    .filter(([, h]) => !S.wordMastered(h) && h.some((x) => x < 100))
+    .map(([k, h]) => ({ w: WORD_BY_KEY.get(k), wrong: h.filter((x) => x < 100).length, n: h.length, lastBad: h[h.length - 1] < 100 }))
+    .sort((a, b) => (b.lastBad - a.lastBad) || (b.wrong / b.n - a.wrong / a.n) || (b.wrong - a.wrong))
+    .slice(0, 15);
+  $("pWeakWords").innerHTML = weakWordList.length
+    ? `<div class="wlist">${weakWordList.map((x) => `<div class="wchip" title="${esc(x.w.arti)}"><span class="zh">${esc(x.w.hanzi)}</span>${esc(x.w.pinyin)} <small>✗${x.wrong}/${x.n}</small></div>`).join("")}</div>`
+    : `<div class="empty">${S.words.size ? "Mantap — tidak ada kata yang lemah saat ini." : "Belum ada data. Mulai latihan kosakata dulu."}</div>`;
+  $("pDrillWords").classList.toggle("hidden", !weakWordList.length);
+
+  weakSentList = [...S.sents.entries()]
+    .filter(([, h]) => !S.sentMastered(h))
+    .map(([zh, h]) => ({ s: SENT_BY_ZH.get(zh), last: h[h.length - 1] }))
+    .sort((a, b) => a.last - b.last).slice(0, 10);
+  $("pWeakSent").innerHTML = weakSentList.length
+    ? weakSentList.map((x) => `<div class="hrow"><span><span class="zh" style="font-family:'Microsoft YaHei',sans-serif">${esc(x.s.zh)}</span><br><span class="note">${esc(x.s.id)}</span></span><span style="color:var(--bad)">${x.last}</span></div>`).join("")
+    : `<div class="empty">${S.sents.size ? "Mantap — semua kalimat yang pernah dilatih sudah ≥ 80." : "Belum ada data. Mulai latihan terjemahan dulu."}</div>`;
+  $("pDrillSent").classList.toggle("hidden", !weakSentList.length);
+
+  // riwayat
+  const hist = S.sessions.slice(-10).reverse();
+  $("pHistory").innerHTML = hist.length ? hist.map((s) => {
+    const n = s.it.length, avg = Math.round(s.it.reduce((a, x) => a + x[1], 0) / n);
+    const when = new Date(s.ts).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return `<div class="hrow"><span>${when} · ${s.k === "v" ? "Kosakata" : "Kalimat"} ${MODE_LABEL[s.m] || ""} · ${n} soal</span><span>${s.k === "v" ? avg + "%" : "rata² " + avg}</span></div>`;
+  }).join("") : `<div class="empty">Belum ada riwayat.</div>`;
+
+  $("pCode").value = P.code;
+  renderSyncStatus();
+}
+
+function progOpen() { renderProgress(); progSync(); }
+
+/* ---------------- Aksi ---------------- */
+$("pDrillWords").onclick = () => {
+  const words = weakWordList.map((x) => x.w);
+  document.querySelector('[data-tab="tabVocab"]').click();
+  startQuiz(shuffle(words));
+};
+$("pDrillSent").onclick = () => {
+  const list = weakSentList.map((x) => x.s);
+  document.querySelector('[data-tab="tabTrans"]').click();
+  tStartQuiz(shuffle(list));
+};
+$("pShow").onclick = () => { const i = $("pCode"); i.type = i.type === "password" ? "text" : "password"; $("pShow").textContent = i.type === "text" ? "Sembunyi" : "Lihat"; };
+$("pCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(P.code); $("pCopy").textContent = "Tersalin ✓"; }
+  catch { $("pCode").type = "text"; $("pCode").select(); $("pCopy").textContent = "Salin manual"; }
+  setTimeout(() => ($("pCopy").textContent = "Salin"), 2000);
+};
+$("pUseCode").onclick = async () => {
+  const c = $("pNewCode").value.trim().toUpperCase();
+  if (!CODE_RE.test(c)) { alert("Format kode tidak valid. Contoh: HSK-AB2C-DE3F-GH4J-KL5M"); return; }
+  if (c === P.code) return;
+  if (!confirm("Gabungkan progress di perangkat ini dengan kode tersebut? Setelah itu perangkat ini memakai kode baru.")) return;
+  P.code = c; P.lastSync = 0;
+  for (const id of Object.keys(P.sessions)) P.dirty[id] = 1; // kirim progress lokal ke kode baru
+  progSave(); $("pNewCode").value = "";
+  await progSync(); renderProgress();
+};
+$("pExport").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: "hsk1", v: 1, exported: new Date().toISOString(), sessions: Object.values(P.sessions) })], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `hsk1-progress-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("pImport").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== "hsk1" || !Array.isArray(j.sessions)) throw new Error("bukan file backup HSK 1");
+    let n = 0;
+    for (const s of j.sessions) {
+      if (s && typeof s.id === "string" && /^[a-z0-9]{8,24}$/.test(s.id) && Array.isArray(s.it) && (s.k === "v" || s.k === "t") && MODE_LABEL[s.m]) {
+        if (mergeSession({ id: s.id, ts: +s.ts, k: s.k, m: s.m, it: s.it.filter((x) => Array.isArray(x) && typeof x[0] === "string" && x[1] >= 0 && x[1] <= 100) })) { P.dirty[s.id] = 1; n++; }
+      }
+    }
+    progSave(); renderProgress(); progSync();
+    alert(`${n} sesi dipulihkan.`);
+  } catch (err) { alert("Gagal memulihkan: " + err.message); }
+};
+$("pReset").onclick = async () => {
+  if (!confirm("Hapus SEMUA progress di perangkat ini" + (serverSync ? " dan di server" : "") + "? Ini tidak bisa dibatalkan.")) return;
+  if (serverSync) {
+    try {
+      const r = await fetch("/api/sync/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: P.code }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    } catch (err) { alert("Gagal menghapus di server: " + err.message + ". Progress tidak dihapus."); return; }
+  }
+  P = { v: 1, code: newCode(), sessions: {}, dirty: {}, lastSync: 0 };
+  curSess = null; progSave(); renderProgress();
+};
 </script>
 </body>
 </html>

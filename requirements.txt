@@ -1,1 +1,2 @@
-# Tidak ada dependensi: server.py hanya memakai library standar Python.
+# Driver Postgres untuk sinkron progress (opsional: tanpa HSK_DB_URL, fitur sinkron mati)
+psycopg[binary]==3.2.3

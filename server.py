@@ -2,13 +2,14 @@
 
 - Menyajikan file statis dari folder public/
 - POST /api/grade  -> menilai terjemahan murid lewat OpenAI memakai env AI_KEY
-- GET  /api/status -> memberi tahu frontend apakah penilai AI aktif
+- POST /api/sync, /api/sync/reset -> sinkron progress belajar ke Postgres (opsional)
+- GET  /api/status -> memberi tahu frontend fitur apa yang aktif
 
-Hanya memakai library standar Python (tanpa dependensi).
 Env:
   AI_KEY       API key OpenAI (wajib untuk penilaian AI)
   AI_MODEL     model OpenAI (default: gpt-4o-mini)
   RATE_LIMIT   maks. penilaian per IP per jam (default: 200)
+  HSK_DB_URL   URL Postgres untuk sinkron progress (fallback: DATABASE_URL)
   PORT         diisi otomatis oleh Heroku
 """
 
@@ -25,6 +26,8 @@ import urllib.request
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+import progress_store
 
 ROOT = Path(__file__).resolve().parent / "public"
 AI_KEY = os.environ.get("AI_KEY", "").strip()
@@ -101,17 +104,23 @@ _hits = defaultdict(deque)
 _hits_lock = threading.Lock()
 
 
-def rate_limited(ip):
+SYNC_BODY = 256 * 1024
+SYNC_RATE_LIMIT = 300
+SYNC_READY = False  # diisi saat start jika database bisa dihubungi
+
+
+def rate_limited(ip, bucket="grade", limit=None):
+    limit = RATE_LIMIT if limit is None else limit
     now = time.time()
     with _hits_lock:
         # bersihkan IP lama supaya memori tidak tumbuh terus
         if len(_hits) > 5000:
             for k in [k for k, q in _hits.items() if not q or now - q[-1] > 3600]:
                 del _hits[k]
-        q = _hits[ip]
+        q = _hits[(bucket, ip)]
         while q and now - q[0] > 3600:
             q.popleft()
-        if len(q) >= RATE_LIMIT:
+        if len(q) >= limit:
             return True
         q.append(now)
         return False
@@ -213,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?", 1)[0]
         if path == "/api/status":
-            return self._send(200, {"ai": bool(AI_KEY)}, head=head)
+            return self._send(200, {"ai": bool(AI_KEY), "sync": SYNC_READY}, head=head)
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (ROOT / rel).resolve()
         if ROOT not in target.parents or not target.is_file():
@@ -229,27 +238,60 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self._get(head=True)
 
+    def _read_json(self, max_body):
+        """Baca body JSON; kembalikan dict, atau None setelah mengirim respons error."""
+        try:
+            n = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self._send(411, {"error": "Content-Length wajib."})
+            return None
+        if n < 0 or n > max_body:
+            self._send(413, {"error": "Permintaan terlalu besar."})
+            return None
+        try:
+            payload = json.loads(self.rfile.read(n) or b"{}")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            payload = None
+        if not isinstance(payload, dict):
+            self._send(400, {"error": "Format permintaan tidak valid."})
+            return None
+        return payload
+
+    def _sync(self, path):
+        if not SYNC_READY:
+            return self._send(503, {"error": "Sinkron progress belum aktif."})
+        if rate_limited(self._client_ip(), "sync", SYNC_RATE_LIMIT):
+            return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."})
+        payload = self._read_json(SYNC_BODY)
+        if payload is None:
+            return
+        try:
+            if path == "/api/sync":
+                res = progress_store.sync(payload.get("code"), payload.get("have", {}), payload.get("push", []))
+            else:
+                res = progress_store.reset(payload.get("code"))
+            return self._send(200, res)
+        except progress_store.SyncError as e:
+            return self._send(400, {"error": str(e)})
+        except Exception as e:  # noqa: BLE001
+            print(f"sync error: {type(e).__name__}", flush=True)
+            return self._send(502, {"error": "Penyimpanan sedang bermasalah, coba lagi."})
+
     def do_POST(self):
         if self._redirect_https():
             return
-        if self.path.split("?", 1)[0] != "/api/grade":
+        path = self.path.split("?", 1)[0]
+        if path in ("/api/sync", "/api/sync/reset"):
+            return self._sync(path)
+        if path != "/api/grade":
             return self._send(404, {"error": "Not found"})
         if not AI_KEY:
             return self._send(503, {"error": "Penilai AI belum aktif."})
         if rate_limited(self._client_ip()):
             return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."})
-        try:
-            n = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            return self._send(411, {"error": "Content-Length wajib."})
-        if n < 0 or n > MAX_BODY:
-            return self._send(413, {"error": "Permintaan terlalu besar."})
-        try:
-            payload = json.loads(self.rfile.read(n) or b"{}")
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            return self._send(400, {"error": "Format permintaan tidak valid."})
-        if not isinstance(payload, dict):
-            return self._send(400, {"error": "Format permintaan tidak valid."})
+        payload = self._read_json(MAX_BODY)
+        if payload is None:
+            return
         try:
             return self._send(200, grade(payload))
         except UserError as e:
@@ -263,7 +305,21 @@ class Handler(BaseHTTPRequestHandler):
         print(f"{self._client_ip()} {fmt % args}", flush=True)
 
 
+def init_sync():
+    global SYNC_READY
+    if not progress_store.enabled():
+        print("Sinkron progress nonaktif (HSK_DB_URL/psycopg tidak ada)", flush=True)
+        return
+    try:
+        progress_store.init_db()
+        SYNC_READY = True
+    except Exception as e:  # noqa: BLE001 — aplikasi tetap jalan tanpa sinkron
+        print(f"Sinkron progress gagal diaktifkan: {type(e).__name__}", flush=True)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
-    print(f"Listening on :{port} (AI {'aktif' if AI_KEY else 'nonaktif'}, model {AI_MODEL}, {len(SENTENCES)} kalimat)", flush=True)
+    init_sync()
+    print(f"Listening on :{port} (AI {'aktif' if AI_KEY else 'nonaktif'}, model {AI_MODEL}, "
+          f"{len(SENTENCES)} kalimat, sinkron {'aktif' if SYNC_READY else 'nonaktif'})", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
