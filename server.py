@@ -14,6 +14,7 @@ Env:
 """
 
 import base64
+import gzip
 import hashlib
 import json
 import mimetypes
@@ -184,16 +185,31 @@ def grade(payload):
     }
 
 
+_GZ_CACHE = {}
+
+
+def _gzip_cached(path, raw):
+    """Kompres file statis sekali saja (per isi file)."""
+    key = (str(path), hashlib.sha256(raw).digest())
+    if key not in _GZ_CACHE:
+        _GZ_CACHE.clear()  # cukup simpan versi terbaru
+        _GZ_CACHE[key] = gzip.compress(raw, 6)
+    return _GZ_CACHE[key]
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "HSKFlashcard"
     sys_version = ""
     timeout = 20  # putuskan klien yang terlalu lambat mengirim data
 
-    def _send(self, code, body, ctype="application/json; charset=utf-8", head=False):
+    def _send(self, code, body, ctype="application/json; charset=utf-8", head=False, gz=False):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store" if ctype.startswith("application/json") else "no-cache")
         for k, v in SECURITY_HEADERS.items():
@@ -230,7 +246,12 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("javascript"):
             ctype += "; charset=utf-8"
-        self._send(200, target.read_bytes(), ctype, head=head)
+        body = target.read_bytes()
+        gz = "gzip" in self.headers.get("Accept-Encoding", "") and len(body) > 1024 and (
+            ctype.startswith("text/") or "javascript" in ctype or "json" in ctype)
+        if gz:
+            body = _gzip_cached(target, body)
+        self._send(200, body, ctype, head=head, gz=gz)
 
     def do_GET(self):
         self._get()
