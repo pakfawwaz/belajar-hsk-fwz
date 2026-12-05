@@ -66,7 +66,7 @@ def _csp(html):
         for s in re.findall(r"<script>(.*?)</script>", html, re.S)
     )
     return ("default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % hashes)
+            "connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % hashes)
 
 
 SECURITY_HEADERS = {
@@ -212,7 +212,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store" if ctype.startswith("application/json") else "no-cache")
+        self.send_header("Cache-Control", "no-store" if ctype.startswith("application/json")
+                         else "public, max-age=31536000, immutable" if ctype == "audio/mpeg" else "no-cache")
         for k, v in SECURITY_HEADERS.items():
             self.send_header(k, v)
         self.end_headers()

@@ -1,7 +1,8 @@
 // Service worker: aplikasi tetap terbuka saat sinyal hilang.
 // Network-first untuk file statis (selalu versi terbaru bila online), cache sebagai cadangan.
 // /api/* tidak pernah di-cache.
-const CACHE = "hsk-v1";
+const CACHE = "hsk-v2";
+const AUDIO = "hsk-audio";
 const CORE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -11,7 +12,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -20,6 +21,16 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  // MP3 bernama hash (tidak pernah berubah): ambil dari cache dulu; unduh utuh (tanpa Range) supaya bisa disimpan
+  if (url.pathname.startsWith("/audio/") && url.pathname.endsWith(".mp3")) {
+    e.respondWith(
+      caches.open(AUDIO).then((c) => c.match(url.pathname).then((hit) => hit || fetch(url.pathname).then((res) => {
+        if (res.status === 200) c.put(url.pathname, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
   const key = req.mode === "navigate" ? "/" : req;
   e.respondWith(
     fetch(req)

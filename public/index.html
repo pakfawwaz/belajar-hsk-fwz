@@ -386,7 +386,7 @@
         <button class="btn" id="exStart">Mulai</button>
         <span class="count" id="exInfo"></span>
       </div>
-      <p class="note" style="margin-top:14px">Soal diambil dari 模拟测练 workbook (bab 4–15) dan 模拟试卷. Audio dibacakan oleh suara Mandarin browser, gambar diganti emoji. Skor seperti HSK 1: menyimak 100 + membaca 100, lulus ≥ 120.</p>
+      <p class="note" style="margin-top:14px">Soal diambil dari 模拟测练 workbook (bab 4–15) dan 模拟试卷. Audio rekaman suara Mandarin (dibuat dengan AI dari transkrip), gambar diganti emoji. Skor seperti HSK 1: menyimak 100 + membaca 100, lulus ≥ 120.</p>
       <p class="note hidden" id="exTts">⚠ Browser ini belum punya suara Mandarin. Di Windows: Settings → Time &amp; Language → Speech → tambah 中文(中国). Di Android/iPhone biasanya sudah tersedia, atau pakai Chrome/Edge.</p>
     </div>
 
@@ -971,14 +971,7 @@ function finish() {
 
 function show(id) { ["setup", "quiz", "result"].forEach((s) => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
 
-function speak() {
-  if (!("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(current.hanzi);
-  u.lang = "zh-CN"; u.rate = 0.8;
-  const v = speechSynthesis.getVoices().find((v) => /zh[-_]CN/i.test(v.lang));
-  if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-}
+function speak() { zhStop(); zhSay(current.hanzi); }
 
 $("start").onclick = () => {
   let p = shuffle(pool());
@@ -1456,12 +1449,7 @@ $("tNext").onclick = () => { tIdx++; tNextQ(); };
 $("tQuit").onclick = () => { if (tResults.length) tFinish(); else tShow("tSetup"); };
 $("tRetry").onclick = () => tStartQuiz(shuffle(tResults.filter((r) => r.score < 80).map((r) => r.s)));
 $("tAgain").onclick = () => { tShow("tSetup"); tRenderSetup(); };
-$("tSpeak").onclick = () => {
-  if (!("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(tCur.zh); u.lang = "zh-CN"; u.rate = 0.8;
-  const v = speechSynthesis.getVoices().find((v) => /zh[-_]CN/i.test(v.lang)); if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
-};
+$("tSpeak").onclick = () => { zhStop(); zhSay(tCur.zh); };
 $("tAns").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); tCheck(); }
 });
@@ -1742,6 +1730,61 @@ $("pReset").onclick = async () => {
 };
 </script>
 <script>
+/* ---- Suara Mandarin: MP3 pra-rekam (/audio), cadangan suara browser ---- */
+const ZH = { map: null, el: null, tok: 0 };
+fetch("/audio/index.json").then((r) => (r.ok ? r.json() : null)).then((m) => {
+  ZH.map = m;
+  const w = document.getElementById("exTts"); if (m && w) w.classList.add("hidden");
+}).catch(() => {});
+const zhHasAudio = () => !!ZH.map;
+const ZH_MALE = /yunxi|yunyang|yunjian|kangkang|男|male/i;
+function zhVoices() {
+  if (!("speechSynthesis" in window)) return [];
+  return speechSynthesis.getVoices().filter((v) => /^(zh|cmn)([-_](CN|Hans)|$)/i.test(v.lang) || /^cmn/i.test(v.lang));
+}
+function zhStop() {
+  ZH.tok++;
+  if (ZH.el) { ZH.el.onended = ZH.el.onerror = null; ZH.el.pause(); }
+  if ("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+}
+// suara browser; di Chrome Android speak() tepat setelah cancel() sering dibuang, jadi diberi jeda
+function zhTts(text, male, slow) {
+  if (!("speechSynthesis" in window)) return Promise.resolve(false);
+  return new Promise((res) => {
+    const u = new SpeechSynthesisUtterance(text);
+    const vs = zhVoices();
+    const mv = vs.find((v) => ZH_MALE.test(v.name));
+    const fv = vs.find((v) => /xiaoxiao|xiaoyi|huihui|yaoyao|tingting|女|female|google/i.test(v.name)) || vs[0];
+    const v = male ? (mv || fv) : fv;
+    u.lang = v ? v.lang : "zh-CN"; if (v) u.voice = v;
+    u.rate = slow ? 0.65 : 0.85;
+    if (male && !mv) u.pitch = 0.6;
+    let done = false;
+    const fin = (ok) => { if (done) return; done = true; clearTimeout(g); res(ok); };
+    const g = setTimeout(() => fin(false), 3000 + text.length * 450 / u.rate);
+    u.onend = () => fin(true); u.onerror = () => fin(false);
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    if (busy) speechSynthesis.cancel();
+    setTimeout(() => { speechSynthesis.speak(u); speechSynthesis.resume(); }, busy ? 120 : 0);
+  });
+}
+// putar satu teks; resolve(true) bila selesai diputar
+function zhSay(text, opt = {}) {
+  const male = !!opt.male, slow = !!opt.slow, tok = ++ZH.tok;
+  const m = ZH.map, id = m && (m[(male ? "m|" : "f|") + text] || m["f|" + text] || m["m|" + text]);
+  if (!id) return zhTts(text, male, slow);
+  return new Promise((res) => {
+    const a = ZH.el || (ZH.el = new Audio());
+    const fallback = () => { a.onended = a.onerror = null; if (tok === ZH.tok) zhTts(text, male, slow).then(res); else res(false); };
+    a.onended = () => res(true);
+    a.onerror = fallback;
+    a.src = "/audio/" + id + ".mp3";
+    a.defaultPlaybackRate = a.playbackRate = slow ? 0.75 : 1;
+    a.play().catch((e) => { if (e && e.name === "AbortError") res(false); else fallback(); });
+  });
+}
+</script>
+<script>
 // PWA: pasang ke layar utama + tetap terbuka saat offline
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 // Layar tetap menyala selama sesi latihan/ujian (berhenti otomatis di menu & hasil)
@@ -1881,8 +1924,8 @@ function exBuild(lessons, counts, share) {
 let exVoices = [];
 const exLoadVoices = () => {
   if (!("speechSynthesis" in window)) return;
-  exVoices = speechSynthesis.getVoices().filter((v) => /^zh[-_](CN|Hans)/i.test(v.lang) || v.lang === "zh");
-  const w = document.getElementById("exTts"); if (w) w.classList.toggle("hidden", exVoices.length > 0);
+  exVoices = zhVoices();
+  const w = document.getElementById("exTts"); if (w) w.classList.toggle("hidden", exVoices.length > 0 || zhHasAudio());
 };
 if ("speechSynthesis" in window) { exLoadVoices(); speechSynthesis.addEventListener?.("voiceschanged", exLoadVoices); }
 function exVoice(male) {
@@ -1891,37 +1934,27 @@ function exVoice(male) {
   return male ? (m || f) : f;
 }
 let exPlayToken = 0;
-// naskah: array baris; baris "男：…" / "女：…" memakai suara pria/wanita, "问：…" dibacakan sebagai pertanyaan
+// naskah: array baris; "男：…" / "女：…" memakai suara pria/wanita, "问：…" (pertanyaan) suara pria
 function exSpeakLines(lines, times) {
-  if (!("speechSynthesis" in window)) return Promise.resolve(false);
   const token = ++exPlayToken;
-  speechSynthesis.cancel();
+  zhStop();
   const seq = [];
   for (let r = 0; r < times; r++) seq.push(...lines, r < times - 1 ? "__pause" : null);
-  return new Promise((resolve) => {
-    let i = 0;
-    const next = () => {
-      if (token !== exPlayToken) return resolve(false);
-      if (i >= seq.length) return resolve(true);
-      const raw = seq[i++];
-      if (raw === null) return next();
-      if (raw === "__pause") return setTimeout(next, 1500);
-      const m = raw.match(/^(男|女)：(.*)$/s);
-      const male = m ? m[1] === "男" : false;
-      const u = new SpeechSynthesisUtterance(m ? m[2] : raw);
-      u.lang = "zh-CN"; u.rate = exRate();
-      const v = exVoice(male); if (v) u.voice = v;
-      if (male && !(v && /yunxi|yunyang|yunjian|kangkang|男|male/i.test(v.name))) u.pitch = 0.6;
-      // pengaman: beberapa browser tidak memicu onend (mis. tanpa suara Mandarin)
-      let done = false;
-      const go = (ms) => { if (done) return; done = true; clearTimeout(guard); setTimeout(next, ms); };
-      const guard = setTimeout(() => go(0), 2500 + u.text.length * 450 / u.rate);
-      u.onend = () => go(450);
-      u.onerror = () => go(100);
-      speechSynthesis.speak(u);
-    };
-    next();
-  });
+  const slow = store.get("exSlow", false);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  return (async () => {
+    let any = false;
+    for (const raw of seq) {
+      if (token !== exPlayToken) return false;
+      if (raw === null) continue;
+      if (raw === "__pause") { await wait(1500); continue; }
+      const m = raw.match(/^(男|女|问)：(.*)$/s);
+      const ok = await zhSay(m ? m[2] : raw, { male: !!m && m[1] !== "女", slow });
+      any = any || ok;
+      await wait(450);
+    }
+    return token === exPlayToken ? any || null : false;
+  })();
 }
 function exScript(q) {
   const it = q.it;
@@ -1963,7 +1996,7 @@ function exRenderSetup() {
   $("exLimit").checked = store.get("exLimit", true);
   $("exSlow").checked = store.get("exSlow", false);
   $("exPy").checked = exPyOn();
-  $("exTts").classList.toggle("hidden", "speechSynthesis" in window && exVoices.length > 0);
+  $("exTts").classList.toggle("hidden", zhHasAudio() || ("speechSynthesis" in window && exVoices.length > 0));
 }
 $("exLimit").onchange = (e) => store.set("exLimit", e.target.checked);
 $("exSlow").onchange = (e) => store.set("exSlow", e.target.checked);
@@ -2029,7 +2062,10 @@ function exRender(autoplay) {
       $("exPlay").disabled = true; $("exPlayInfo").textContent = "Memutar 2× …";
       exSpeakLines(exScript(q), 2).then((ok) => {
         if (exI !== myQ || !$("exPlay")) return;
-        if (ok === false && !("speechSynthesis" in window)) { $("exPlayInfo").textContent = "Browser ini tidak mendukung suara."; return; }
+        if (ok === null) { // tidak ada suara yang keluar: jangan hitung sebagai jatah putar
+          exPlays = Math.max(0, exPlays - 1); $("exPlay").disabled = false; $("exPlay").textContent = "🔊 Coba putar lagi";
+          $("exPlayInfo").textContent = "Suara tidak keluar. Cek volume media HP, atau buka naskah di bawah."; return;
+        }
         const can = !store.get("exLimit", true);
         $("exPlay").disabled = !can; $("exPlay").textContent = can ? "🔊 Putar lagi" : "🔊 Sudah diputar";
         $("exPlayInfo").textContent = can ? "" : "Seperti ujian: audio diputar 2× saja.";
@@ -2037,7 +2073,7 @@ function exRender(autoplay) {
     };
     $("exPlay").onclick = play;
     if (autoplay) setTimeout(play, 350);
-  } else if ("speechSynthesis" in window) { exPlayToken++; speechSynthesis.cancel(); }
+  } else { exPlayToken++; zhStop(); }
 }
 function exChoose(i) {
   exAns[exI] = i;
@@ -2051,11 +2087,11 @@ $("exNext").onclick = () => {
 $("exPrev").onclick = () => { if (exI > 0) { exI--; exRender(false); } };
 $("exQuit").onclick = () => {
   if (exAns.some((a) => a !== null) && !confirm("Akhiri ujian sekarang? Soal yang belum dijawab dihitung salah.")) return;
-  if (exAns.some((a) => a !== null)) exFinish(); else { exPlayToken++; if ("speechSynthesis" in window) speechSynthesis.cancel(); exShow("exSetup"); exRenderSetup(); }
+  if (exAns.some((a) => a !== null)) exFinish(); else { exPlayToken++; zhStop(); exShow("exSetup"); exRenderSetup(); }
 };
 
 function exFinish() {
-  exPlayToken++; if ("speechSynthesis" in window) speechSynthesis.cancel();
+  exPlayToken++; zhStop();
   let ls = 0, ln = 0, rs = 0, rn = 0;
   exQs.forEach((q, i) => {
     const ok = exAns[i] === q.c;
