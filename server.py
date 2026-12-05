@@ -18,6 +18,7 @@ import gzip
 import hashlib
 import json
 import mimetypes
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 import os
 import re
 import threading
@@ -65,7 +66,7 @@ def _csp(html):
         for s in re.findall(r"<script>(.*?)</script>", html, re.S)
     )
     return ("default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % hashes)
+            "connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % hashes)
 
 
 SECURITY_HEADERS = {

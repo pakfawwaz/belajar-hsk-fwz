@@ -7,6 +7,12 @@ Latihan kosakata dan percakapan dari buku **新HSK教程 1 (New HSK Course 1)**.
 - **Ujian**: mock test HSK 1 acak (40 soal: menyimak 20 + membaca 20, skor /200, lulus ≥ 120) atau latihan 模拟测练 per bab (20 soal). Bank soal 280 butir dari workbook bab 4–15 + 模拟试卷. Audio menyimak dibacakan suara Mandarin browser dari transkrip; gambar diganti emoji.
 - **Progress**: kata & kalimat yang dikuasai, aktivitas 30 hari, hari beruntun, penguasaan per pelajaran, daftar kata/kalimat lemah (bisa langsung dilatih), dan riwayat. Disinkronkan antar perangkat lewat *kode sinkron*.
 
+## Pakai di HP
+
+Tampilan HP memakai navigasi bawah (terjangkau jempol), tombol besar, dan layar tidak mati selama latihan.
+Pasang sebagai aplikasi: buka situsnya di Chrome/Samsung Internet → menu ⋮ → **Tambahkan ke layar utama / Instal aplikasi**.
+Kosakata dan Ujian tetap jalan saat sinyal hilang (penilaian AI dan sinkron butuh internet).
+
 ## Menjalankan secara lokal
 
 ```bash

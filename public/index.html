@@ -2,7 +2,14 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8433a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HSK 1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
 <title>HSK 1 Flashcard</title>
 <style>
   :root {
@@ -69,7 +76,7 @@
   .opt .k { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line);
     display: grid; place-items: center; font-size: 13px; color: var(--muted); }
   .opt.zh { font-size: 26px; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
-  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  @media (hover: hover) { .opt:hover:not(:disabled) { border-color: var(--accent); } }
   .opt.ok { border-color: var(--ok); background: var(--ok-soft); }
   .opt.bad { border-color: var(--bad); background: var(--bad-soft); }
   .opt:disabled { cursor: default; }
@@ -172,7 +179,7 @@
   @media (max-width: 420px) { .opts.pics6 { grid-template-columns: repeat(2, 1fr); } }
   .exo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0;
     border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 26px 6px 10px; cursor: pointer; }
-  .exo:hover { border-color: var(--accent); }
+  @media (hover: hover) { .exo:hover { border-color: var(--accent); } }
   .exo .k { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line);
     display: grid; place-items: center; font-size: 12px; color: var(--muted); }
   .exo .emo { font-size: 40px; line-height: 1.1; }
@@ -200,6 +207,44 @@
   .exPyQ.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   /* EXAMCSS:END */
 </style>
+<style id="mobileCss">
+  /* ---- ramah HP / satu tangan ---- */
+  button, .chip, .opt, .exo, .mode, .tab, .check { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .opt:active:not(:disabled), .exo:active, .chip:active, .btn:active:not(:disabled), .mode:active { transform: scale(.98); }
+  .tab .ti { display: none; }
+  @media (hover: none) { .kbd { display: none; } }
+  @media (max-width: 600px) {
+    .wrap { padding: calc(12px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 18px; margin-bottom: 10px; }
+    .sub { display: none; }
+    /* tab jadi navigasi bawah, terjangkau jempol */
+    .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; margin: 0; border-radius: 16px 16px 0 0; border-width: 1px 0 0;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(0,0,0,.08); }
+    .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; font-size: 12px; border-radius: 12px; }
+    .tab .ti { display: block; font-size: 20px; line-height: 1; }
+    /* sembunyikan navigasi bawah saat mengetik supaya tidak menutupi area ketik */
+    body:has(textarea:focus, input[type=text]:focus, input[type=password]:focus) .tabs { display: none; }
+    body:has(textarea:focus, input[type=text]:focus, input[type=password]:focus) .wrap { padding-bottom: 24px; }
+    .panel { padding: 16px; border-radius: 14px; }
+    .chip { padding: 9px 14px; min-width: 42px; font-size: 15px; }
+    .check { padding: 6px 0; font-size: 15px; }
+    .check input { width: 20px; height: 20px; flex: none; }
+    .mode { padding: 12px; }
+    .opt { min-height: 56px; padding: 14px; }
+    .q { padding: 16px 8px 18px; }
+    .speak { padding: 8px 14px; font-size: 14px; }
+    .row > .btn, .btnrow .btn { min-height: 48px; }
+    #start, #tStart, #exStart { flex: 1 1 100%; }
+    /* tombol lanjut menempel di atas navigasi bawah */
+    .next.show, .exnav { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 10; }
+    .next.show { box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+    .exnav { background: var(--card); padding-top: 8px; }
+    .exnav .btn { min-height: 50px; }
+    .exlisten .btn { min-height: 52px; width: 100%; }
+    .sent { font-size: 26px; }
+    textarea { font-size: 17px; }
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -207,10 +252,10 @@
   <p class="sub">Latihan dari 新HSK教程 1</p>
 
   <div class="tabs">
-    <button class="tab on" data-tab="tabVocab">Kosakata</button>
-    <button class="tab" data-tab="tabTrans">Terjemahan</button>
-    <button class="tab" data-tab="tabExam">Ujian</button>
-    <button class="tab" data-tab="tabProg">Progress</button>
+    <button class="tab on" data-tab="tabVocab"><span class="ti">🃏</span>Kosakata</button>
+    <button class="tab" data-tab="tabTrans"><span class="ti">✍️</span>Terjemahan</button>
+    <button class="tab" data-tab="tabExam"><span class="ti">📝</span>Ujian</button>
+    <button class="tab" data-tab="tabProg"><span class="ti">📊</span>Progress</button>
   </div>
 
   <div id="tabVocab">
@@ -900,7 +945,7 @@ function choose(btn, w) {
     b.disabled = true;
     if (b._w === current) b.classList.add("ok");
   });
-  if (ok) correct++; else { btn.classList.add("bad"); wrong.push(current); }
+  if (ok) correct++; else { btn.classList.add("bad"); wrong.push(current); navigator.vibrate?.(150); }
   progRecord(wordKey(current), ok ? 100 : 0);
   const fb = $("fb");
   fb.className = "fb show " + (ok ? "ok" : "bad");
@@ -1695,6 +1740,31 @@ $("pReset").onclick = async () => {
   P = { v: 1, code: newCode(), sessions: {}, dirty: {}, lastSync: 0 };
   curSess = null; progSave(); renderProgress();
 };
+</script>
+<script>
+// PWA: pasang ke layar utama + tetap terbuka saat offline
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+// Layar tetap menyala selama sesi latihan/ujian (berhenti otomatis di menu & hasil)
+(() => {
+  if (!("wakeLock" in navigator)) return;
+  let lock = null, busy = false;
+  const active = () => document.visibilityState === "visible" &&
+    ["quiz", "tQuiz", "exQuiz"].some((id) => { const el = document.getElementById(id); return el && el.offsetParent !== null; });
+  async function sync() {
+    if (busy) return; busy = true;
+    try {
+      const want = active();
+      if (want && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); }
+      else if (!want && lock) { await lock.release(); lock = null; }
+    } catch (e) { lock = null; }
+    busy = false;
+  }
+  window.wakeSync = sync;
+  const later = () => setTimeout(sync, 60);
+  document.addEventListener("click", later);
+  document.addEventListener("keydown", later);
+  document.addEventListener("visibilitychange", sync);
+})();
 </script>
 <!-- EXAM:BEGIN -->
 <script>
