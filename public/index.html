@@ -437,6 +437,13 @@
     </div>
 
     <div class="panel psec">
+      <div class="label">Soal ujian yang sudah tercover</div>
+      <div id="pExamSum" class="note" style="margin:0 0 6px"></div>
+      <table class="ltable" id="pExam"></table>
+      <p class="note">Dihitung dari Mock test acak dan Latihan bab (warna sama seperti di atas). Ketuk <b>Latih</b> untuk mengerjakan soal bab itu.</p>
+    </div>
+
+    <div class="panel psec">
       <div class="label">Kata yang perlu dilatih</div>
       <div id="pWeakWords"></div>
       <button class="btn" id="pDrillWords" style="margin-top:12px">Latih kata-kata ini</button>
@@ -1558,7 +1565,8 @@ function renderSyncStatus() {
 /* ---------------- Statistik ---------------- */
 function computeStats() {
   const sessions = Object.values(P.sessions).sort((a, b) => a.ts - b.ts);
-  const words = new Map(), sents = new Map(), days = new Map();
+  const words = new Map(), sents = new Map(), exams = new Map(), days = new Map();
+  const exKnown = typeof EX_BY_ID !== "undefined" ? EX_BY_ID : new Map();
   let answers = 0, vocabOk = 0, vocabN = 0;
   for (const s of sessions) {
     const day = new Date(s.ts).toDateString();
@@ -1570,6 +1578,8 @@ function computeStats() {
         vocabN++; if (score >= 100) vocabOk++;
       } else if (s.k === "t" && SENT_BY_ZH.has(key)) {
         (sents.get(key) || sents.set(key, []).get(key)).push(score);
+      } else if (s.k === "x" && exKnown.has(key)) {
+        (exams.get(key) || exams.set(key, []).get(key)).push(score);
       }
     }
   }
@@ -1579,13 +1589,14 @@ function computeStats() {
     : h.length >= 2 && h[h.length - 2] >= pass ? 3 : 2;
   const wordLevel = (key) => level(words.get(key), 100);
   const sentLevel = (zh) => level(sents.get(zh), 80);
+  const examLevel = (id) => level(exams.get(id), 100);
   const wordMastered = (h) => level(h, 100) === 3;
   const sentMastered = (h) => level(h, 80) === 3;
   // streak: hari berturut-turut sampai hari ini (atau kemarin jika hari ini belum latihan)
   let streak = 0; const d = new Date();
   if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
   while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
-  return { sessions, words, sents, days, answers, vocabOk, vocabN, streak, wordMastered, sentMastered, wordLevel, sentLevel };
+  return { sessions, words, sents, exams, examLevel, days, answers, vocabOk, vocabN, streak, wordMastered, sentMastered, wordLevel, sentLevel };
 }
 
 /* ---------------- Tampilan ---------------- */
@@ -1631,6 +1642,29 @@ function renderProgress() {
       `<td>${mini(tally(ss, (s) => S.sentLevel(s.zh)), ss.length)}</td></tr>`;
   }
   $("pLessons").innerHTML = rows;
+
+  // cakupan soal ujian per bab (mock test acak + latihan bab)
+  if (typeof EX_BY_ID !== "undefined") {
+    const exItems = [...EX_BY_ID.values()];
+    const all = tally(exItems, (it) => S.examLevel(it.id));
+    $("pExamSum").textContent = `${all[1] + all[2] + all[3]} dari ${exItems.length} soal pernah dikerjakan · ${all[2] + all[3]} terakhir benar · ${all[3]} dikuasai`;
+    const cell = (its) => its.length ? mini(tally(its, (it) => S.examLevel(it.id)), its.length) : `<span class="note">—</span>`;
+    let ex = `<tr><th>Bab</th><th>Menyimak (benar)</th><th>Membaca (benar)</th><th></th></tr>`;
+    for (const l of EX_LESSONS) {
+      const its = exItems.filter((it) => it.l === l);
+      const c = tally(its, (it) => S.examLevel(it.id)), done = c[1] + c[2] + c[3];
+      ex += `<tr><td>${exLessonName(l)}<br><span class="note">${done}/${its.length} tercover</span></td>` +
+        `<td>${cell(its.filter((it) => it.t[0] === "L"))}</td><td>${cell(its.filter((it) => it.t[0] === "R"))}</td>` +
+        `<td><button class="btn ghost pExLatih" data-l="${l}" style="padding:6px 10px;font-size:13px">Latih</button></td></tr>`;
+    }
+    $("pExam").innerHTML = ex;
+    $("pExam").querySelectorAll(".pExLatih").forEach((b) => b.onclick = () => {
+      exMode = "bab"; store.set("exMode", exMode);
+      exBab = b.dataset.l === "mock" ? "mock" : +b.dataset.l; store.set("exBab", exBab);
+      document.querySelector('[data-tab="tabExam"]').click();
+      exShow("exSetup"); exRenderSetup();
+    });
+  }
 
   // kata lemah: sudah pernah dijawab, belum dikuasai; yang terakhir salah & tingkat salah tinggi duluan
   weakWordList = [...S.words.entries()]
