@@ -1,4 +1,12 @@
-# Belajar HSK 1
+# Belajar Mandarin
+
+Aplikasi pribadi untuk belajar HSK dan merencanakan S2 berbeasiswa. Halaman:
+
+- `/` — **Beranda**: pilih flashcard HSK atau kalender.
+- `/hsk1/` — **Flashcard HSK 1** (HSK 2, 3, dst. menyusul di `/hsk2/`, `/hsk3/`).
+- `/kalender/` — **Kalender Beasiswa S2**: tenggat beasiswa di Tiongkok, Hong Kong, Taiwan, jadwal tes Mandarin, dan bagian *Progres Mandarin*.
+
+## Flashcard HSK 1
 
 Latihan kosakata dan percakapan dari buku **新HSK教程 1 (New HSK Course 1)**.
 
@@ -40,16 +48,27 @@ Config vars:
 | `HSK_DB_URL` | tidak | Diisi otomatis oleh `addons:attach --as HSK_DB`. Fallback: `DATABASE_URL`. |
 | `AI_MODEL` | tidak | Default `gpt-4o-mini` |
 | `RATE_LIMIT` | tidak | Maks. penilaian per IP per jam, default `200` |
+| `SUMMARY_USER_HASH` | tidak | "ID ringkasan" dari tab Progress → Sinkron (SHA-256 kode sinkron, bukan kodenya). Mengaktifkan data latihan di kalender. |
+| `LOG_SHEET_ID` | tidak | ID Google Sheet log belajar (dibagikan "siapa saja yang punya link"). Mengaktifkan log Sheet di kalender. |
+| `LOG_SHEET_TAB` | tidak | Nama tab log, default `HSK Update` |
 
-| `SUMMARY_TOKEN` | tidak | Token rahasia untuk `GET /api/summary`. Nilai yang sama dipasang di kalender beasiswa sebagai `HSK_APP_TOKEN`. |
-| `SUMMARY_USER_HASH` | tidak | "ID ringkasan" dari tab Progress → Sinkron (SHA-256 kode sinkron, bukan kodenya). |
+### Kalender & progres belajar
 
-### Ringkasan untuk kalender beasiswa
-
-`GET /api/summary` dengan header `Authorization: Bearer <SUMMARY_TOKEN>` mengembalikan ringkasan harian 120 hari terakhir (WIB) untuk satu pengguna (`SUMMARY_USER_HASH`): jumlah sesi, jawaban, jawaban benar, per jenis (kosakata/kalimat/ujian), dan skor mock test. Isi jawaban tidak ikut dikirim. Tanpa kedua config var, rute ini menjawab 503.
+Sumber kalender ada di `kalender/` (`data/events.json` = semua tanggal, `template.html` = halaman). Setelah mengubahnya:
 
 ```bash
-heroku config:set -a hsk-fwz SUMMARY_TOKEN=<token-acak> SUMMARY_USER_HASH=<ID ringkasan>
+python kalender/build.py   # menulis public/kalender/index.html, public/kalender/kalender-beasiswa-s2.ics, kalender/dist/kalender-standalone.html
+```
+
+Bagian *Progres Mandarin* di kalender memakai dua sumber, keduanya opsional:
+
+- `GET /api/log` — tab log belajar di Google Sheet sebagai CSV (cache 10 menit; salinan lama dipakai bila Google gagal). Butuh `LOG_SHEET_ID`.
+- `GET /api/applog` — ringkasan harian latihan di aplikasi ini, 120 hari terakhir (WIB): jumlah sesi, jawaban, jawaban benar, dan skor mock test. Isi jawaban tidak ikut dikirim. Butuh `SUMMARY_USER_HASH` dan database.
+
+Kedua rute bisa dibaca siapa pun yang membuka situs, sama seperti halaman kalendernya.
+
+```bash
+heroku config:set -a hsk-fwz LOG_SHEET_ID=<id-sheet> SUMMARY_USER_HASH=<ID ringkasan>
 ```
 
 Tombol **Ganti kode** di tab Progress membuat kode sinkron baru, memindahkan semua progress ke sana, dan menghapus data kode lama dari server. ID ringkasan ikut berubah, jadi perbarui `SUMMARY_USER_HASH` setelahnya.
@@ -58,6 +77,9 @@ Data progress disimpan di tabel `hsk_sessions` (dibuat otomatis). Server hanya m
 
 ## Struktur
 
-- `public/index.html` — seluruh aplikasi (data kosakata & percakapan ada di dalamnya)
-- `server.py` — menyajikan `public/`, `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/summary`
+- `public/index.html` — Beranda
+- `public/hsk1/index.html` — seluruh aplikasi HSK 1 (data kosakata & percakapan ada di dalamnya)
+- `public/kalender/` — hasil build kalender (jangan diedit langsung)
+- `kalender/` — sumber kalender: `data/events.json`, `template.html`, `build.py`
+- `server.py` — menyajikan `public/` (CSP per halaman), `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/log`, `GET /api/applog`
 - `progress_store.py` — penyimpanan progress di Postgres

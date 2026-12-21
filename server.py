@@ -1,17 +1,22 @@
-"""Server kecil untuk HSK 1 Flashcard.
+"""Server kecil untuk aplikasi Belajar Mandarin.
 
-- Menyajikan file statis dari folder public/
+- Menyajikan file statis dari folder public/:
+    /           Beranda (pilih flashcard atau kalender)
+    /hsk1/      flashcard, terjemahan, mock test HSK 1
+    /kalender/  kalender beasiswa S2 + progres belajar (dibangun oleh kalender/build.py)
 - POST /api/grade  -> menilai terjemahan murid lewat OpenAI memakai env AI_KEY
 - POST /api/sync, /api/sync/reset -> sinkron progress belajar ke Postgres (opsional)
 - GET  /api/status -> memberi tahu frontend fitur apa yang aktif
-- GET  /api/summary -> ringkasan harian (tanpa isi jawaban) untuk kalender beasiswa; butuh token
+- GET  /api/log    -> log belajar dari Google Sheet (CSV, cache 10 menit) untuk kalender
+- GET  /api/applog -> ringkasan harian latihan (tanpa isi jawaban) untuk kalender
 
 Env:
   AI_KEY       API key OpenAI (wajib untuk penilaian AI)
   AI_MODEL     model OpenAI (default: gpt-4o-mini)
   RATE_LIMIT   maks. penilaian per IP per jam (default: 200)
   HSK_DB_URL   URL Postgres untuk sinkron progress (fallback: DATABASE_URL)
-  SUMMARY_TOKEN      token rahasia yang juga dipasang di kalender (HSK_APP_TOKEN)
+  LOG_SHEET_ID       ID Google Sheet log belajar (dibagikan "siapa saja yang punya link")
+  LOG_SHEET_TAB      nama tab log (default: HSK Update)
   SUMMARY_USER_HASH  "ID ringkasan" dari tab Progress (SHA-256 kode sinkron, bukan kodenya)
   PORT         diisi otomatis oleh Heroku
 """
@@ -19,15 +24,16 @@ Env:
 import base64
 import gzip
 import hashlib
-import hmac
 import json
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("text/calendar", ".ics")
 import os
 import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -41,7 +47,7 @@ AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
 RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "200"))
 UPSTREAM_TIMEOUT = 25  # < 30 detik batas router Heroku
 
-INDEX_HTML = (ROOT / "index.html").read_text(encoding="utf-8")
+INDEX_HTML = (ROOT / "hsk1" / "index.html").read_text(encoding="utf-8")
 
 
 def _load_sentences(html):
@@ -63,18 +69,31 @@ def _load_sentences(html):
 SENTENCES = _load_sentences(INDEX_HTML)
 
 
-def _csp(html):
-    """CSP ketat: hanya skrip inline milik index.html (lewat hash) yang boleh jalan."""
+GOOGLE_FONTS = {"style": " https://fonts.googleapis.com", "font": "https://fonts.gstatic.com"}
+
+
+def _csp(html, fonts=False):
+    """CSP ketat: hanya skrip inline milik halaman itu sendiri (lewat hash) yang boleh jalan."""
     hashes = " ".join(
         "'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()
         for s in re.findall(r"<script>(.*?)</script>", html, re.S)
-    )
-    return ("default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % hashes)
+    ) or "'none'"
+    font = GOOGLE_FONTS["font"] if fonts else "'none'"
+    style_extra = GOOGLE_FONTS["style"] if fonts else ""
+    return (f"default-src 'none'; script-src {hashes}; style-src 'unsafe-inline'{style_extra}; font-src {font}; "
+            "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
+
+# CSP per halaman HTML, dihitung sekali saat start. Kalender memakai Google Fonts.
+PAGE_CSP = {
+    # dari byte apa adanya (tanpa konversi CRLF) supaya hash sama dengan yang diterima browser
+    p.resolve(): _csp(p.read_bytes().decode("utf-8"), fonts=p.parent.name == "kalender")
+    for p in ROOT.rglob("*.html")
+}
+DEFAULT_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 SECURITY_HEADERS = {
-    "Content-Security-Policy": _csp(INDEX_HTML),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -114,10 +133,33 @@ SYNC_BODY = 256 * 1024
 SYNC_RATE_LIMIT = 300
 SYNC_READY = False  # diisi saat start jika database bisa dihubungi
 
-# Ringkasan untuk kalender beasiswa (opsional): token bersama + ID ringkasan pemilik
-SUMMARY_TOKEN = os.environ.get("SUMMARY_TOKEN", "").strip()
+# Data untuk bagian Progres di kalender (keduanya opsional)
 SUMMARY_USER_HASH = os.environ.get("SUMMARY_USER_HASH", "").strip().lower()
-SUMMARY_RATE_LIMIT = 120
+LOG_SHEET_ID = os.environ.get("LOG_SHEET_ID", "").strip()
+LOG_SHEET_TAB = os.environ.get("LOG_SHEET_TAB", "HSK Update").strip() or "HSK Update"
+LOG_TTL = 600            # detik; Google tidak dipanggil di setiap kunjungan
+LOG_RATE_LIMIT = 300     # per IP per jam, untuk /api/log dan /api/applog
+_sheet_cache = {"at": 0.0, "csv": None}
+_sheet_lock = threading.Lock()
+
+
+def sheet_log():
+    """CSV tab log belajar. Mengembalikan (waktu_ambil, csv); salinan lama dipakai bila Google gagal."""
+    with _sheet_lock:
+        if _sheet_cache["csv"] is not None and time.time() - _sheet_cache["at"] < LOG_TTL:
+            return _sheet_cache["at"], _sheet_cache["csv"]
+        url = ("https://docs.google.com/spreadsheets/d/%s/gviz/tq?tqx=out:csv&sheet=%s"
+               % (urllib.parse.quote(LOG_SHEET_ID, safe=""), urllib.parse.quote(LOG_SHEET_TAB, safe="")))
+        try:
+            with urllib.request.urlopen(url, timeout=8) as r:
+                if "text/csv" not in r.headers.get("Content-Type", ""):
+                    raise RuntimeError("bukan CSV (Sheet tidak dibagikan lewat link?)")
+                _sheet_cache.update(at=time.time(), csv=r.read().decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print(f"sheet log error: {type(e).__name__}: {e}", flush=True)
+            if _sheet_cache["csv"] is None:
+                raise
+        return _sheet_cache["at"], _sheet_cache["csv"]
 
 
 def rate_limited(ip, bucket="grade", limit=None):
@@ -200,11 +242,11 @@ _GZ_CACHE = {}
 
 def _gzip_cached(path, raw):
     """Kompres file statis sekali saja (per isi file)."""
-    key = (str(path), hashlib.sha256(raw).digest())
-    if key not in _GZ_CACHE:
-        _GZ_CACHE.clear()  # cukup simpan versi terbaru
-        _GZ_CACHE[key] = gzip.compress(raw, 6)
-    return _GZ_CACHE[key]
+    digest = hashlib.sha256(raw).digest()
+    hit = _GZ_CACHE.get(str(path))
+    if not hit or hit[0] != digest:  # satu versi per file (Beranda, /hsk1/, /kalender/, ...)
+        hit = _GZ_CACHE[str(path)] = (digest, gzip.compress(raw, 6))
+    return hit[1]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -212,11 +254,17 @@ class Handler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 20  # putuskan klien yang terlalu lambat mengirim data
 
-    def _send(self, code, body, ctype="application/json; charset=utf-8", head=False, gz=False):
+    def _send(self, code, body, ctype="application/json; charset=utf-8", head=False, gz=False,
+              csp=DEFAULT_CSP, extra=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
+        elif isinstance(body, str):
+            body = body.encode()
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        self.send_header("Content-Security-Policy", csp)
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         if gz:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -250,11 +298,22 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/api/status":
             return self._send(200, {"ai": bool(AI_KEY), "sync": SYNC_READY}, head=head)
-        if path == "/api/summary":
-            return self._summary(head)
-        rel = "index.html" if path in ("/", "") else path.lstrip("/")
-        target = (ROOT / rel).resolve()
-        if ROOT not in target.parents or not target.is_file():
+        if path == "/api/log":
+            return self._log(head)
+        if path == "/api/applog":
+            return self._applog(head)
+        target = (ROOT / urllib.parse.unquote(path).lstrip("/")).resolve()
+        if target != ROOT and ROOT not in target.parents:
+            return self._send(404, b"Not found", "text/plain; charset=utf-8", head=head)
+        if target.is_dir():
+            if not path.endswith("/"):  # /kalender -> /kalender/ supaya link relatif benar
+                self.send_response(301)
+                self.send_header("Location", path + "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            target = target / "index.html"
+        if not target.is_file():
             return self._send(404, b"Not found", "text/plain; charset=utf-8", head=head)
         ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith("javascript"):
@@ -264,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
             ctype.startswith("text/") or "javascript" in ctype or "json" in ctype)
         if gz:
             body = _gzip_cached(target, body)
-        self._send(200, body, ctype, head=head, gz=gz)
+        self._send(200, body, ctype, head=head, gz=gz, csp=PAGE_CSP.get(target, DEFAULT_CSP))
 
     def do_GET(self):
         self._get()
@@ -291,15 +350,25 @@ class Handler(BaseHTTPRequestHandler):
             return None
         return payload
 
-    def _summary(self, head=False):
-        """Ringkasan harian untuk kalender beasiswa. Butuh header Authorization: Bearer SUMMARY_TOKEN."""
-        if not (SYNC_READY and SUMMARY_TOKEN and SUMMARY_USER_HASH):
-            return self._send(503, {"error": "Ringkasan belum aktif."}, head=head)
-        if rate_limited(self._client_ip(), "summary", SUMMARY_RATE_LIMIT):
+    def _log(self, head=False):
+        """Log belajar dari Google Sheet (CSV) untuk bagian Progres di kalender."""
+        if not LOG_SHEET_ID:
+            return self._send(404, {"error": "LOG_SHEET_ID belum diatur."}, head=head)
+        if rate_limited(self._client_ip(), "log", LOG_RATE_LIMIT):
             return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."}, head=head)
-        sent = self.headers.get("Authorization", "")
-        if not hmac.compare_digest(sent.encode(), f"Bearer {SUMMARY_TOKEN}".encode()):
-            return self._send(401, {"error": "Token tidak valid."}, head=head)
+        try:
+            at, csv = sheet_log()
+        except Exception:  # noqa: BLE001 — detail sudah di log server
+            return self._send(502, {"error": "Log belajar tidak bisa diambil."}, head=head)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+        return self._send(200, csv, "text/csv; charset=utf-8", head=head, extra={"X-Fetched-At": stamp})
+
+    def _applog(self, head=False):
+        """Ringkasan harian latihan pemilik (SUMMARY_USER_HASH), tanpa isi jawaban."""
+        if not (SYNC_READY and SUMMARY_USER_HASH):
+            return self._send(404, {"error": "Ringkasan latihan belum diatur."}, head=head)
+        if rate_limited(self._client_ip(), "log", LOG_RATE_LIMIT):
+            return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."}, head=head)
         try:
             return self._send(200, progress_store.summary(SUMMARY_USER_HASH), head=head)
         except progress_store.SyncError as e:

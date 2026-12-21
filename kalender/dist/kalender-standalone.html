@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender Beasiswa S2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday planning tool, calm and exact
+   IDEA a red-sealed wall planner (年历) for an application season
+   PICTURE the month grid itself, fed by a 25-month strip of coloured cells
+   COLOUR white ground, ink, seal red for Mandarin and today; amber, magenta and blue mark CN, HK and TW
+   TYPE Archivo 800 display + Source Sans 3 text
+   LAYOUT title + three figures, month strip, grid + side list; phone stacks title, strip, grid, list */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131313);--ink:light-dark(#1a1a1a,#ededed);--mut:light-dark(#646464,#a2a2a2);--line:light-dark(#e6e2dc,#2d2d2d);--soft:light-dark(#f7f4ef,#1c1c1c);--red:light-dark(#d32f1e,#ff6b57);--lang:var(--red);--prep:light-dark(#5d6670,#9ba4ae);--cn:light-dark(#b47f00,#f0b52e);--hk:light-dark(#ad1769,#f35fad);--tw:light-dark(#1d5cc0,#6fa3ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.ttl{display:flex;gap:16px;align-items:flex-start}
+.seal{flex:none;width:58px;height:58px;background:var(--red);color:#fff;display:grid;place-items:center;font:700 22px/1 "Noto Serif SC",serif;border-radius:6px;transform:rotate(-4deg);writing-mode:vertical-rl;letter-spacing:2px}
+h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;text-wrap:balance}
+.lead{margin:12px 0 0;max-width:62ch;color:var(--mut);font-size:17px}
+.lead b{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink)}
+.fg{padding:10px 12px 4px 0}
+.fg+.fg{padding-left:12px;border-left:1px solid var(--line)}
+.fg small{display:block;color:var(--mut);font-size:13px}
+.fg strong{display:block;font:800 clamp(22px,2.6vw,30px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.fg span{display:block;font-size:14px;line-height:1.3;margin-top:4px}
+@media(max-width:820px){.top{grid-template-columns:1fr}}
+@media(max-width:600px){.seal{width:42px;height:42px;font-size:16px}.ttl{gap:12px}.lead{margin-left:-54px}.fg strong{font-size:20px}.fg span{font-size:13px}.fg+.fg{padding-left:8px}.fg{padding-right:6px}}
+</style>
+<header class="band"><div class="wrap top">
+  <div>
+    <div class="ttl"><div class="seal" aria-hidden="true">申请</div>
+      <div><h1>Pintu beasiswa S2 intake 2028 dibuka Oktober 2027</h1>
+      <p class="lead">Kalender pendaftaran S2 di 19 kampus QS top 200 di Tiongkok, Hong Kong dan Taiwan, beserta rencana tes Mandarin Anda. <b>Tes Mandarin perlu selesai sebelum Q4 2027</b>, karena Fudan, NTU, CSC Kedubes dan MPhil HK sudah membuka atau menutup pendaftaran sebelum 2028 dimulai.</p></div>
+    </div>
+  </div>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--soft);font-weight:600}
+.chip[aria-pressed=false]{color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:2px;flex:none;background:var(--k)}
+.chip[aria-pressed=false] .dot{opacity:.35}
+.strip{display:grid;grid-template-columns:repeat(25,minmax(40px,1fr));gap:3px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.mo{scroll-snap-align:start;border:0;background:var(--soft);border-radius:4px;padding:6px 5px 7px;text-align:left;min-height:84px;display:flex;flex-direction:column;gap:5px}
+.mo b{font-size:13px;line-height:1}
+.mo i{font-style:normal;font-size:11px;color:var(--mut);line-height:1}
+.mo.yr{box-shadow:inset 2px 0 0 var(--ink)}
+.mo.on{background:var(--ink);color:var(--bg)}
+.mo.on i{color:var(--bg);opacity:.75}
+.mo.now b::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-left:4px;vertical-align:middle}
+.cells{display:flex;flex-wrap:wrap;gap:2px}
+.cells u{width:8px;height:8px;border-radius:1px;background:var(--k);text-decoration:none}
+</style>
+<section class="band" style="padding-block:0 8px"><div class="wrap">
+  <div class="filt" id="filt"></div>
+  <div class="strip" id="strip" aria-label="Pilih bulan"></div>
+</div></section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:28px;align-items:start}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mhead h2{font-size:clamp(24px,3vw,32px);font-weight:800;flex:1}
+.nav{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:20px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid var(--ink);border-left:1px solid var(--line)}
+.wd{font-size:13px;color:var(--mut);padding:6px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dy{min-height:104px;padding:5px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.dy.out{background:var(--soft)}
+.dy.out .n,.dy.out .ev{opacity:.45}
+.n{font-size:13px;font-weight:600;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.dy.today .n{background:var(--red);color:#fff}
+.ev{display:flex;align-items:center;gap:5px;width:100%;border:0;background:color-mix(in srgb,var(--k) 13%,transparent);border-radius:3px;padding:2px 5px;font-size:12.5px;line-height:1.25;text-align:left;min-height:22px}
+.ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev.sel{outline:2px solid var(--k)}
+.ev .g{flex:none;font-size:10px}
+.more{font-size:12px;color:var(--mut)}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+@media(max-width:600px){.dy{min-height:58px;padding:3px}.ev{padding:0;width:12px;height:12px;min-height:0;border-radius:2px;background:var(--k)}.ev span,.ev .g{display:none}.dy .evs{display:flex;flex-wrap:wrap;gap:3px}.more{display:none}.wd{font-size:12px;padding:4px}}
+</style>
+<style>
+.side h3{font-size:19px;font-weight:800;margin:0 0 10px}
+.card{border:1.5px solid var(--ink);border-radius:6px;padding:16px;margin-bottom:22px;background:var(--bg)}
+.card .cat{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.card h4{font:800 21px/1.15 Archivo,sans-serif;margin:6px 0 8px;letter-spacing:-.01em}
+.when{font-weight:700;font-size:16px;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;background:var(--soft);border:1px solid var(--line)}
+.tag.ok{border-color:var(--red);color:var(--red)}
+.card p{margin:8px 0 0}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.lk{font-weight:600}
+.x{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px}
+.lst{list-style:none;margin:0 0 22px;padding:0}
+.lst li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lst .d{font:800 22px/1 Archivo,sans-serif;text-align:right}
+.lst .d small{display:block;font:400 12px/1.3 "Source Sans 3",sans-serif;color:var(--mut)}
+.lst button{border:0;background:none;padding:0;text-align:left;font-weight:600;line-height:1.3}
+.lst .m{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.empty{color:var(--mut);font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+</style>
+<main class="band" style="padding-top:18px"><div class="wrap main">
+  <section>
+    <div class="mhead"><button class="nav" id="prev" aria-label="Bulan sebelumnya">‹</button><h2 id="mt"></h2><button class="nav" id="next" aria-label="Bulan berikutnya">›</button></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside class="side">
+    <div id="det"></div>
+    <h3 id="lt">Tanggal bulan ini</h3>
+    <ul class="lst" id="mlist"></ul>
+    <h3>Sedang dibuka</h3>
+    <ul class="lst" id="olist"></ul>
+  </aside>
+</div></main>
+
+<style>
+.prog{border-top:1px solid var(--line)}
+.prog h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+.prog .sub{color:var(--mut);font-size:14px;margin:6px 0 16px}
+.prog .figs{margin-bottom:22px}
+.pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.wk{border:1.5px solid var(--ink);border-radius:6px;padding:16px;--k:var(--lang)}
+.wk h3{font:800 19px/1.2 Archivo,sans-serif;margin:0 0 10px}
+.wk dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}
+.wk dt{color:var(--mut);font-size:14px;padding-top:2px}
+.wk dd{margin:0}
+.wk .fx{margin-top:14px;padding:10px 12px;background:color-mix(in srgb,var(--lang) 10%,transparent);border-left:3px solid var(--lang);border-radius:3px}
+.wk .fx b{display:block;font-size:13px;color:var(--lang);text-transform:uppercase;letter-spacing:.04em}
+.wks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;height:96px;margin:4px 0 4px}
+.wks div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:12px}
+.wks u{display:block;text-decoration:none;background:var(--lang);border-radius:2px 2px 0 0;min-height:2px}
+.wks .cur u{background:color-mix(in srgb,var(--lang) 45%,transparent)}
+.wkl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;font-size:11px;color:var(--mut);text-align:center;border-top:1px solid var(--line);padding-top:3px;margin-bottom:18px}
+.lg{list-style:none;margin:0;padding:0}
+.lg li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.lg .d{font-weight:700}
+.lg .a{display:block;line-height:1.35}
+.lg .a.no{color:var(--mut)}
+.lg .r{display:block;font-size:13px;color:var(--mut)}
+@media(max-width:900px){.pg{grid-template-columns:1fr}}
+</style>
+<section class="band prog" id="progres"><div class="wrap">
+  <h2>Progres Mandarin</h2>
+  <p class="sub" id="psub">Memuat log belajar…</p>
+  <div class="figs" id="pfigs"></div>
+  <div class="pg">
+    <div class="wk" id="pweek"></div>
+    <div>
+      <h3 style="font:800 19px/1.2 Archivo,sans-serif;margin:0 0 6px">Hari belajar per minggu</h3>
+      <div class="wks" id="pbars" role="img"></div>
+      <div class="wkl" id="pbarl" aria-hidden="true"></div>
+      <h3 style="font:800 19px/1.2 Archivo,sans-serif;margin:0 0 6px">Catatan terakhir</h3>
+      <ul class="lg" id="plog"></ul>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.notes{background:var(--soft)}
+.notes h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:16px}
+.ng{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}
+.ng div{border-top:2px solid var(--ink);padding-top:10px}
+.ng h3{font-size:18px;font-weight:800;margin-bottom:6px;line-height:1.2}
+.ng p{margin:0;font-size:15.5px}
+details{margin-top:28px}
+summary{cursor:pointer;font:800 19px/1.3 Archivo,sans-serif;min-height:44px;display:flex;align-items:center}
+.ag h4{font:800 16px/1.2 Archivo,sans-serif;margin:18px 0 4px}
+.ag .lst{margin:0}
+.foot{font-size:13px;color:var(--mut)}
+</style>
+<section class="band notes"><div class="wrap">
+  <h2>Yang perlu diketahui sebelum mulai</h2>
+  <div class="ng">
+    <div><h3>Target 2027: HSK 3, HSKK 3, TOCFL A2</h3><p>Tanggal 13 Desember adalah sesi HSK 3.0 pertama. Di versi baru, HSK 3 = 1.000 kata, dan pelamar level 3 ke atas ikut tes bicara di level yang sama. Ketiga skor ini ditargetkan keluar sebelum Oktober–Desember 2027, saat pintu pendaftaran mulai dibuka. Sertifikat HSK berlaku 2 tahun, jadi masih aman untuk aplikasi 2028.</p></div>
+    <div><h3>Mandarin sebagai nilai tambah, Inggris sebagai syarat</h3><p>Untuk program berbahasa Inggris, syarat wajibnya IELTS/TOEFL. Di CSC, HSK 4 hanya diwajibkan untuk program berbahasa Mandarin. Skor HSK/TOCFL Anda menjadi nilai plus di esai dan wawancara, terutama untuk MOE Taiwan, Yenching dan CSC.</p></div>
+    <div><h3>S2 di Hong Kong = jalur MPhil</h3><p>Hampir tidak ada beasiswa penuh untuk S2 taught (master kelas) di HK, dan HKPFS hanya untuk PhD. Untuk S2 yang didanai, jalurnya MPhil (riset) dengan dana dari kampus dan Belt and Road Scholarship. Mulai hubungi calon pembimbing sejak pertengahan 2027.</p></div>
+    <div><h3>Batas usia</h3><p>CSC: S2 maksimal 35 tahun. Schwarzman: belum 29 tahun per 1 Agustus tahun masuk. Cek ini sebelum memasukkan keduanya ke daftar prioritas.</p></div>
+    <div><h3>Arti label "perkiraan"</h3><p>Tanggal siklus 2028 belum diumumkan, jadi diperkirakan dari siklus 2027 yang dimajukan satu tahun. Panduan resmi biasanya terbit Agustus–Oktober; cek ulang saat itu. Jadwal HSK 2027 sudah resmi dari CTI.</p></div>
+    <div><h3>Makau tidak masuk daftar</h3><p>Tidak ada kampus Makau di QS 2027 top 200. University of Macau berada di peringkat 267.</p></div>
+  </div>
+  <details><summary>Lihat semua tanggal dalam satu daftar</summary><div class="ag" id="ag"></div></details>
+  <p class="foot" style="margin-top:24px">Sumber: kalender HSK 2027 dari CTI; pengumuman CSC 2027/28 dari Kedubes RRT Jakarta; laman admisi NTU, NTHU, NYCU, NCKU, SJTU, Fudan, USTC, CUHK; TaiwanICDF; MOE Taiwan; Schwarzman; Yenching. Peringkat: QS World University Rankings 2027. Dibuat 4 Desember 2026.</p>
+</div></section>
+
+<script>
+{
+const E=[
+{
+"id": "L1",
+"c": "lang",
+"k": "test",
+"s": "2026-12-13",
+"t": "HSK 1 (HSK 3.0) — sudah dites ✓",
+"sh": "HSK 1 ✓",
+"est": false,
+"n": "Sudah dites 13 Des 2026. Sesi reguler HSK 3.0 yang pertama; level 1 = 300 kata kumulatif. Langkah berikutnya: HSK 2 tanggal 16 Mei 2027.",
+"u": "https://www.chinesetest.cn/",
+"done": true
+},
+{
+"id": "L2",
+"c": "lang",
+"k": "info",
+"s": "2027-01-13",
+"t": "Perkiraan hasil HSK 1 keluar",
+"sh": "Hasil HSK 1",
+"est": true,
+"n": "Sekitar 1 bulan setelah tes 13 Des 2026. Cek di chinesetest.cn dengan nomor ujian.",
+"u": "https://www.chinesetest.cn/"
+},
+{
+"id": "L3",
+"c": "lang",
+"k": "reg",
+"s": "2027-04-19",
+"t": "Batas daftar HSK 2 (tes kertas)",
+"sh": "Daftar HSK 2",
+"est": false,
+"n": "Tanggal resmi dari kalender CTI 2027. Pusat tes bisa menutup lebih awal; versi internet ditutup 6 Mei."
+},
+{
+"id": "L4",
+"c": "lang",
+"k": "test",
+"s": "2027-05-16",
+"t": "HSK 2",
+"sh": "HSK 2",
+"est": false,
+"n": "Level 2 = 500 kata kumulatif (HSK 3.0)."
+},
+{
+"id": "L5",
+"c": "lang",
+"k": "reg",
+"s": "2027-08-16",
+"t": "Batas daftar HSK 3 + HSKK 3 (tes kertas)",
+"sh": "Daftar HSK 3",
+"est": false,
+"n": "Versi internet ditutup 2 Sep 2027. Daftarkan tes tulis dan tes bicara sekaligus."
+},
+{
+"id": "L6",
+"c": "lang",
+"k": "test",
+"s": "2027-09-12",
+"t": "HSK 3 + HSKK 3 (target utama)",
+"sh": "HSK 3 + HSKK",
+"est": false,
+"n": "Level 3 = 1.000 kata kumulatif. Di HSK 3.0, pelamar level 3 ke atas mendaftar tes bicara di level yang sama; tes tulis dan tes bicara diadakan di tanggal yang sama. Konfirmasi jadwal HSKK ke pusat tes."
+},
+{
+"id": "L11",
+"c": "lang",
+"k": "info",
+"s": "2027-10-12",
+"t": "Perkiraan hasil HSK 3 + HSKK 3 keluar",
+"sh": "Hasil HSK 3",
+"est": true,
+"n": "Sekitar 1 bulan setelah tes, tepat sebelum pintu pendaftaran Oktober 2027 dibuka."
+},
+{
+"id": "L7",
+"c": "lang",
+"k": "window",
+"s": "2027-10-01",
+"e": "2027-11-30",
+"t": "Slot target TOCFL Band A, level 2 (A2)",
+"sh": "TOCFL A2",
+"est": true,
+"n": "Target utama. Jadwal TOCFL Indonesia 2027 belum terbit; pantau Divisi Pendidikan TETO. Hasil keluar sekitar 1 bulan setelah tes, jadi masih sempat untuk tenggat Taiwan Desember–Maret.",
+"u": "https://studiditaiwan.blogspot.com/"
+},
+{
+"id": "P1",
+"c": "prep",
+"k": "task",
+"s": "2027-01-31",
+"t": "Shortlist program S2 berbahasa Inggris",
+"sh": "Shortlist S2",
+"est": false,
+"n": "Untuk tiap kampus, cek bahasa pengantar, syarat IELTS/TOEFL, dan apakah beasiswa diajukan bersamaan dengan admisi."
+},
+{
+"id": "P2",
+"c": "prep",
+"k": "task",
+"s": "2027-06-30",
+"t": "Cek masa berlaku TOEFL/IELTS",
+"sh": "Cek TOEFL",
+"est": false,
+"n": "Skor berlaku 2 tahun dan harus masih valid saat mendaftar (Okt 2027–Mar 2028). Kalau perlu tes ulang, jadwalkan paling lambat September 2027."
+},
+{
+"id": "P3",
+"c": "prep",
+"k": "task",
+"s": "2027-08-31",
+"t": "Minta 2–3 surat rekomendasi",
+"sh": "Rekomendasi",
+"est": false,
+"n": "Dari atasan langsung dan dosen. Beberapa beasiswa meminta surat terpisah dari surat untuk admisi."
+},
+{
+"id": "P4",
+"c": "prep",
+"k": "task",
+"s": "2027-09-30",
+"t": "Dokumen siap: ijazah, transkrip, CV, study plan",
+"sh": "Dokumen",
+"est": false,
+"n": "Legalisir dan terjemahan resmi. Scan harus jelas, karena CSC tidak menanggung akibat berkas yang tidak terbaca."
+},
+{
+"id": "P5",
+"c": "prep",
+"k": "task",
+"s": "2027-10-31",
+"t": "Kontak calon pembimbing & minta pre-admission letter",
+"sh": "Pre-admission",
+"est": false,
+"n": "Wajib untuk CSC jalur Kedubes Indonesia (minimal dari satu kampus). Juga penting untuk MPhil Hong Kong."
+},
+{
+"id": "P6",
+"c": "prep",
+"k": "task",
+"s": "2028-01-15",
+"t": "Pemeriksaan kesehatan (formulir CSC)",
+"sh": "Medical check",
+"est": false,
+"n": "Formulir pemeriksaan kesehatan untuk orang asing termasuk dalam lampiran pengumuman CSC."
+},
+{
+"id": "P7",
+"c": "prep",
+"k": "info",
+"s": "2028-09-01",
+"t": "Mulai kuliah, intake September 2028",
+"sh": "Mulai kuliah",
+"est": true,
+"n": "Tanggal registrasi pasti berbeda tiap kampus."
+},
+{
+"id": "C1",
+"c": "cn",
+"k": "window",
+"s": "2027-10-13",
+"e": "2027-12-12",
+"t": "Fudan: CSC jalur pascasarjana + Shanghai Gov",
+"sh": "Fudan",
+"est": true,
+"i": 2028,
+"n": "Pada siklus 2026 periodenya 13 Okt–12 Des, salah satu yang paling awal.",
+"u": "https://iso.fudan.edu.cn/"
+},
+{
+"id": "C2",
+"c": "cn",
+"k": "window",
+"s": "2027-10-27",
+"e": "2028-02-14",
+"t": "CSC jalur Kedubes Tiongkok, Jakarta (Type A)",
+"sh": "CSC Kedubes",
+"est": true,
+"i": 2028,
+"n": "Termasuk jalur China–Indonesia (20 beasiswa penuh di siklus 2027/28). Usia maks. 35 tahun untuk S2. Perlu pre-admission letter. Program berbahasa Inggris memakai IELTS/TOEFL; HSK 4 hanya wajib untuk program berbahasa Mandarin. Kode agensi Indonesia: 3602.",
+"u": "https://www.campuschina.org/"
+},
+{
+"id": "C3",
+"c": "cn",
+"k": "window",
+"s": "2027-11-17",
+"e": "2028-02-28",
+"t": "CAS-ANSO Scholarship (USTC)",
+"sh": "CAS-ANSO",
+"est": true,
+"i": 2028,
+"n": "Beasiswa penuh untuk S2 dan S3. Daftar lewat USTC atau UCAS, jangan keduanya karena akan didiskualifikasi.",
+"u": "https://ic.ustc.edu.cn/"
+},
+{
+"id": "C4",
+"c": "cn",
+"k": "window",
+"s": "2027-12-01",
+"e": "2028-04-15",
+"t": "Tsinghua / PKU: beasiswa kampus + Beijing Gov",
+"sh": "Tsinghua·PKU",
+"est": true,
+"i": 2028,
+"n": "Tsinghua punya Full Scholarship dan Tuition Scholarship; pelamar harus sudah pra-diterima departemen. Beijing Gov umumnya Desember–April. Tanggal pasti berbeda tiap kampus."
+},
+{
+"id": "C5",
+"c": "cn",
+"k": "window",
+"s": "2027-12-01",
+"e": "2028-03-31",
+"t": "CSC Type B & beasiswa provinsi: ZJU, NJU, WHU, Tongji, HIT",
+"sh": "CSC Type B",
+"est": true,
+"i": 2028,
+"n": "Ada Zhejiang Gov (ZJU), Jasmine Jiangsu (NJU, pola Jan–Mei), dan Hubei (WHU). Cek tanggal di halaman admisi internasional tiap kampus."
+},
+{
+"id": "C6",
+"c": "cn",
+"k": "deadline",
+"s": "2028-02-15",
+"t": "SJTU: deadline CSC Type B",
+"sh": "SJTU CSC",
+"est": true,
+"i": 2028,
+"n": "Siklus 2027 ditutup 15 Februari.",
+"u": "https://en.sjtu.edu.cn/"
+},
+{
+"id": "C7",
+"c": "cn",
+"k": "deadline",
+"s": "2028-03-31",
+"t": "SJTU: Shanghai Gov + SJTU Scholarship",
+"sh": "SJTU Shanghai",
+"est": true,
+"i": 2028,
+"n": "Siklus 2027 ditutup 31 Maret. Beasiswa diajukan di formulir aplikasi program, tanpa formulir terpisah.",
+"u": "https://en.sjtu.edu.cn/"
+},
+{
+"id": "C8",
+"c": "cn",
+"k": "info",
+"s": "2028-07-15",
+"t": "Perkiraan pengumuman CSC (Juli–Agustus)",
+"sh": "Hasil CSC",
+"est": true,
+"i": 2028,
+"n": "Cek status di sistem CSC."
+},
+{
+"id": "C9",
+"c": "cn",
+"k": "window",
+"s": "2028-04-01",
+"e": "2028-09-15",
+"t": "Schwarzman Scholars (Tsinghua), intake 2029",
+"sh": "Schwarzman",
+"est": true,
+"i": 2029,
+"n": "S2 Global Affairs 1 tahun, didanai penuh. Usia 18 sampai belum 29 tahun per 1 Agustus tahun masuk.",
+"u": "https://www.schwarzmanscholars.org/admissions/"
+},
+{
+"id": "C10",
+"c": "cn",
+"k": "window",
+"s": "2028-09-01",
+"e": "2028-11-30",
+"t": "Yenching Academy (PKU), intake 2029",
+"sh": "Yenching",
+"est": true,
+"i": 2029,
+"n": "S2 China Studies 2 tahun berbahasa Inggris, didanai penuh. Kelas Mandarin wajib, jadi skor HSK/TOCFL menjadi nilai plus.",
+"u": "https://yenchingacademy.pku.edu.cn/"
+},
+{
+"id": "C11",
+"c": "cn",
+"k": "info",
+"s": "2028-10-27",
+"t": "CSC 2029/30 diperkirakan dibuka",
+"sh": "CSC 2029",
+"est": true,
+"i": 2029,
+"n": "Mengikuti pola pembukaan akhir Oktober."
+},
+{
+"id": "H1",
+"c": "hk",
+"k": "window",
+"s": "2027-09-01",
+"e": "2027-12-01",
+"t": "MPhil (S2 riset) putaran utama: HKU, CUHK, HKUST, PolyU, CityU",
+"sh": "MPhil HK",
+"est": true,
+"i": 2028,
+"n": "Ini jalur S2 yang paling realistis untuk didanai di Hong Kong: dana riset dari kampus ditambah Belt and Road Scholarship untuk mahasiswa riset pascasarjana (Indonesia termasuk negara prioritas). Cek besaran dana tiap program. HKPFS khusus PhD.",
+"u": "https://www.gs.cuhk.edu.hk/admissions/scholarships-fees/scholarships"
+},
+{
+"id": "H2",
+"c": "hk",
+"k": "window",
+"s": "2027-12-02",
+"e": "2028-03-31",
+"t": "MPhil putaran clearing (contoh: CUHK)",
+"sh": "MPhil clearing",
+"est": true,
+"i": 2028,
+"n": "Tidak semua program membuka putaran clearing, dan peluang dananya lebih kecil."
+},
+{
+"id": "H3",
+"c": "hk",
+"k": "window",
+"s": "2028-09-01",
+"e": "2028-12-01",
+"t": "MPhil putaran utama, intake 2029",
+"sh": "MPhil 2029",
+"est": true,
+"i": 2029,
+"n": "Pola yang sama dengan tahun sebelumnya."
+},
+{
+"id": "T1",
+"c": "tw",
+"k": "window",
+"s": "2027-09-28",
+"e": "2027-11-05",
+"t": "NTU putaran 1 (masuk Sep 2028)",
+"sh": "NTU",
+"est": true,
+"i": 2028,
+"n": "Siklus sebelumnya: 29 Sep–5 Nov. Outstanding International Graduate Student Scholarship memberi pembebasan SPP sampai NT$65.000 + NT$8.000/bulan, dan diajukan saat mendaftar.",
+"u": "https://admissions.ntu.edu.tw/"
+},
+{
+"id": "T2",
+"c": "tw",
+"k": "window",
+"s": "2027-12-01",
+"e": "2028-03-15",
+"t": "TaiwanICDF Scholarship",
+"sh": "ICDF",
+"est": true,
+"i": 2028,
+"n": "Indonesia termasuk negara yang memenuhi syarat. Hanya untuk program yang tercantum di guidebook; cek apakah ada program di NTU, NTHU, NYCU, atau NCKU.",
+"u": "https://www.icdf.org.tw/"
+},
+{
+"id": "T3",
+"c": "tw",
+"k": "window",
+"s": "2027-12-15",
+"e": "2028-02-25",
+"t": "NTHU: admisi pascasarjana Fall 2028",
+"sh": "NTHU",
+"est": true,
+"i": 2028,
+"n": "Siklus sebelumnya: 15 Des–25 Feb. Ketentuan NTHU International Student Scholarship ada di guideline admisi.",
+"u": "https://apply.nthu.edu.tw/"
+},
+{
+"id": "T4",
+"c": "tw",
+"k": "window",
+"s": "2027-12-20",
+"e": "2028-03-15",
+"t": "NYCU: admisi + International Student Scholarship",
+"sh": "NYCU",
+"est": true,
+"i": 2028,
+"n": "Stipend S2 NT$7.000–25.000/bulan; SPP dibebaskan atau dikenakan tarif mahasiswa lokal."
+},
+{
+"id": "T5",
+"c": "tw",
+"k": "window",
+"s": "2027-12-20",
+"e": "2028-03-15",
+"t": "NCKU: admisi + Distinguished International Student Scholarship",
+"sh": "NCKU",
+"est": true,
+"i": 2028,
+"n": "Diputuskan dari berkas admisi: pembebasan SPP penuh + stipend yang besarnya ditetapkan fakultas.",
+"u": "https://oia.ncku.edu.tw/"
+},
+{
+"id": "T6",
+"c": "tw",
+"k": "window",
+"s": "2028-02-01",
+"e": "2028-03-31",
+"t": "MOE Taiwan Scholarship (TETO Jakarta)",
+"sh": "MOE Taiwan",
+"est": true,
+"i": 2028,
+"n": "SPP ditanggung sampai NT$40.000/semester + NT$20.000/bulan untuk S2. Harus sudah mendaftar ke kampus. Lampirkan skor TOCFL sebagai nilai tambah.",
+"u": "https://taiwanscholarship.moe.gov.tw/"
+},
+{
+"id": "T7",
+"c": "tw",
+"k": "window",
+"s": "2028-09-28",
+"e": "2028-11-05",
+"t": "NTU putaran 1, intake 2029",
+"sh": "NTU 2029",
+"est": true,
+"i": 2029,
+"n": "Pola yang sama dengan tahun sebelumnya.",
+"u": "https://admissions.ntu.edu.tw/"
+},
+{
+"id": "T8",
+"c": "tw",
+"k": "info",
+"s": "2028-12-01",
+"t": "TaiwanICDF 2029 diperkirakan dibuka",
+"sh": "ICDF 2029",
+"est": true,
+"i": 2029,
+"n": "Pola pembukaan 1 Desember."
+}
+];
+const CAT={lang:"Mandarin",prep:"Persiapan",cn:"Tiongkok",hk:"Hong Kong",tw:"Taiwan"};
+const LBL={test:"Tes",reg:"Batas daftar",task:"Target",deadline:"Deadline",info:"Info"};
+const MN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const MF=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const P=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const K=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const F=d=>d.getDate()+" "+MN[d.getMonth()]+" "+d.getFullYear();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now=new Date();const T=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const MS=[];for(let i=0;i<25;i++)MS.push(new Date(2026,11+i,1));
+const byId={};E.forEach(e=>{e.S=P(e.s);e.E=e.e?P(e.e):null;byId[e.id]=e});
+const pts=[];E.forEach(e=>{if(e.k==="window"){pts.push({d:e.S,l:"Buka",g:"▸",e});pts.push({d:e.E,l:"Tutup",g:"■",e})}else pts.push({d:e.S,l:LBL[e.k],g:e.k==="test"?"●":e.k==="deadline"||e.k==="reg"?"■":"·",e})});
+pts.sort((a,b)=>a.d-b.d);
+let st={m:0,f:Object.keys(CAT),b:true,sel:null};
+try{const s=JSON.parse(localStorage.getItem("kbs2")||"null");if(s&&Array.isArray(s.f))st.f=s.f,st.b=!!s.b}catch(x){}
+let mi=MS.findIndex(d=>d.getFullYear()===T.getFullYear()&&d.getMonth()===T.getMonth());st.m=mi<0?(T<MS[0]?0:24):mi;
+const vis=e=>st.f.includes(e.c)&&(st.b||e.i!==2029);
+const save=()=>{try{localStorage.setItem("kbs2",JSON.stringify({f:st.f,b:st.b}))}catch(x){}};
+const kv=c=>`--k:var(--${c})`;
+const $=id=>document.getElementById(id);
+
+function filt(){
+  $("filt").innerHTML=Object.keys(CAT).map(c=>`<button class="chip" data-c="${c}" aria-pressed="${st.f.includes(c)}" style="${kv(c)}"><span class="dot"></span>${CAT[c]}</button>`).join("")+
+  `<button class="chip" id="bk" aria-pressed="${st.b}" style="--k:var(--ink)"><span class="dot"></span>Cadangan intake 2029</button>`;
+}
+function figs(){
+  const v=pts.filter(p=>vis(p.e)&&p.d>=T);
+  const dl=v.find(p=>p.l==="Tutup"||p.l==="Deadline"||p.l==="Batas daftar");
+  const ts=v.find(p=>p.e.k==="test");
+  const dd=d=>Math.round((d-T)/864e5);
+  const fg=(lab,big,sub)=>`<div class="fg"><small>${lab}</small><strong>${big}</strong><span>${sub}</span></div>`;
+  $("figs").innerHTML=
+   (dl?fg("Tenggat terdekat",dd(dl.d)+" hari",esc(dl.e.sh)+", "+F(dl.d)):fg("Tenggat terdekat","—","Tidak ada di filter ini"))+
+   (ts?fg("Tes Mandarin berikutnya",dd(ts.d)+" hari",esc(ts.e.t)+", "+F(ts.d)):fg("Tes Mandarin berikutnya","—","Selesai"))+
+   fg("Menuju intake",Math.max(0,dd(new Date(2028,8,1)))+" hari","1 September 2028");
+}
+function strip(){
+  $("strip").innerHTML=MS.map((m,i)=>{
+    const ps=pts.filter(p=>vis(p.e)&&p.d.getFullYear()===m.getFullYear()&&p.d.getMonth()===m.getMonth());
+    const cls=["mo",i===st.m?"on":"",m.getMonth()===0?"yr":"",m.getFullYear()===T.getFullYear()&&m.getMonth()===T.getMonth()?"now":""].join(" ");
+    return `<button class="${cls}" data-i="${i}" aria-label="${MF[m.getMonth()]} ${m.getFullYear()}, ${ps.length} tanggal"><b>${MN[m.getMonth()]}</b><i>${m.getFullYear()}</i><span class="cells">${ps.map(p=>`<u style="${kv(p.e.c)}"></u>`).join("")}</span></button>`}).join("");
+  const on=$("strip").querySelector(".on");if(on)on.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function grid(){
+  const m=MS[st.m],Y=m.getFullYear(),M=m.getMonth();
+  $("mt").textContent=MF[M]+" "+Y;
+  $("prev").disabled=st.m===0;$("next").disabled=st.m===24;
+  const off=(new Date(Y,M,1).getDay()+6)%7;
+  let h=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(w=>`<div class="wd">${w}</div>`).join("");
+  const wide=innerWidth>600;
+  for(let i=0;i<42;i++){
+    const d=new Date(Y,M,1-off+i);
+    if(i>=35&&d.getMonth()!==M&&d>new Date(Y,M+1,0))break;
+    const ps=pts.filter(p=>vis(p.e)&&K(p.d)===K(d));
+    const show=wide?ps.slice(0,3):ps;
+    h+=`<div class="dy${d.getMonth()!==M?" out":""}${K(d)===K(T)?" today":""}"><span class="n">${d.getDate()}</span><div class="evs">${show.map(p=>`<button class="ev${st.sel===p.e.id?" sel":""}" data-id="${p.e.id}" style="${kv(p.e.c)}" title="${esc(p.l+": "+p.e.t)}"><span class="g">${p.g}</span><span>${esc(p.e.sh)}</span></button>`).join("")}</div>${wide&&ps.length>3?`<span class="more">+${ps.length-3} lagi</span>`:""}</div>`;
+  }
+  $("grid").innerHTML=h;
+}
+function li(p,dateLabel){
+  return `<li><div class="d">${dateLabel}</div><div><button data-id="${p.e.id}">${esc(p.e.t)}</button><div class="m"><span class="dot" style="${kv(p.e.c)}"></span>${p.l?esc(p.l)+" · ":""}${CAT[p.e.c]}${p.e.est?" · perkiraan":""}</div></div></li>`;
+}
+function side(){
+  const m=MS[st.m],Y=m.getFullYear(),M=m.getMonth(),s=new Date(Y,M,1),e=new Date(Y,M+1,0);
+  $("lt").textContent="Tanggal di "+MF[M]+" "+Y;
+  const ps=pts.filter(p=>vis(p.e)&&p.d>=s&&p.d<=e);
+  $("mlist").innerHTML=ps.length?ps.map(p=>li(p,p.d.getDate()+`<small>${MN[M]}</small>`)).join(""):`<li class="empty" style="display:block">Tidak ada tanggal penting bulan ini.</li>`;
+  const op=E.filter(x=>vis(x)&&x.k==="window"&&x.S<=e&&x.E>=s);
+  $("olist").innerHTML=op.length?op.map(x=>li({e:x,l:"s/d "+F(x.E)},`<small style="margin-top:4px">tutup</small>${x.E.getDate()}<small>${MN[x.E.getMonth()]}</small>`)).join(""):`<li class="empty" style="display:block">Tidak ada pendaftaran yang sedang dibuka.</li>`;
+  const x=st.sel&&byId[st.sel];
+  if(!x){$("det").innerHTML="";return}
+  const when=x.k==="window"?F(x.S)+" – "+F(x.E):F(x.S);
+  $("det").innerHTML=`<div class="card" style="${kv(x.c)}"><div class="cat"><span class="dot"></span>${CAT[x.c]}${x.i?" · intake "+x.i:""}</div><h4>${esc(x.t)}</h4><div><span class="when">${when}</span><span class="tag${x.est?"":" ok"}">${x.done?"selesai":x.est?"perkiraan":"resmi"}</span></div><p>${esc(x.n)}</p><div class="row">${x.u?`<a class="lk" href="${esc(x.u)}" target="_blank" rel="noopener">Situs resmi ↗</a>`:""}<button class="x" id="cl">Tutup detail</button></div></div>`;
+}
+function agenda(){
+  let h="",last="";
+  pts.filter(p=>vis(p.e)).forEach(p=>{const k=MF[p.d.getMonth()]+" "+p.d.getFullYear();if(k!==last){if(last)h+="</ul>";h+=`<h4>${k}</h4><ul class="lst">`;last=k}h+=li(p,p.d.getDate()+`<small>${MN[p.d.getMonth()]}</small>`)});
+  $("ag").innerHTML=h+(last?"</ul>":"");
+}
+function all(){filt();figs();strip();grid();side();agenda()}
+function pick(id){st.sel=id;const x=byId[id];if(x){const mi=MS.findIndex(d=>d.getFullYear()===x.S.getFullYear()&&d.getMonth()===x.S.getMonth());if(mi>=0&&!pts.some(p=>p.e.id===id&&p.d.getFullYear()===MS[st.m].getFullYear()&&p.d.getMonth()===MS[st.m].getMonth()))st.m=mi}all();$("det").scrollIntoView({block:"nearest"})}
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("button");if(!t)return;
+  if(t.dataset.c){const c=t.dataset.c;st.f=st.f.includes(c)?st.f.filter(z=>z!==c):st.f.concat(c);save();all()}
+  else if(t.id==="bk"){st.b=!st.b;save();all()}
+  else if(t.dataset.i){st.m=+t.dataset.i;all()}
+  else if(t.dataset.id){pick(t.dataset.id)}
+  else if(t.id==="prev"&&st.m>0){st.m--;all()}
+  else if(t.id==="next"&&st.m<24){st.m++;all()}
+  else if(t.id==="cl"){st.sel=null;all()}
+});
+document.addEventListener("keydown",ev=>{if(ev.target.closest("input,textarea"))return;if(ev.key==="ArrowLeft"&&st.m>0){st.m--;all()}if(ev.key==="ArrowRight"&&st.m<24){st.m++;all()}});
+let lw=innerWidth>600;const ro=new ResizeObserver(()=>{const w=innerWidth>600;if(w!==lw){lw=w;grid()}});ro.observe(document.body);
+all();
+}
+</script>
+<script>
+/* Progres Mandarin: membaca tab "HSK Update" (lewat /api/log di server.py).
+   Ganti STAGE saat pindah buku/level (mis. HSK 3 setelah Mei 2027). */
+{
+const STAGE={
+  label:"HSK 2",
+  re:/\bbab\s*(\d+)\s*(?:buku\s*)?hsk\s*2\b/i, // cocok dengan "Bab 2 HSK2"
+  total:15,               // jumlah bab buku HSK 2 (dikonfirmasi pengguna 21 Des 2026)
+  start:"2026-12-14",     // mulai buku
+  finish:"2027-04-18",    // target bab terakhir selesai: 4 minggu sebelum tes, untuk latihan soal
+  test:"2027-05-16"
+};
+const MN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const HR=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+const DAY=864e5;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const F=d=>d.getDate()+" "+MN[d.getMonth()];
+const now=new Date();const T=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const mon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7);
+const diff=(a,b)=>Math.round((a-b)/DAY);
+const N1=x=>(Math.round(x*10)/10).toLocaleString("id-ID");
+
+function csv(t){
+  const R=[];let r=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===","){r.push(f);f=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);R.push(r);r=[];f=""}
+    else f+=c}
+  if(f||r.length){r.push(f);R.push(r)}
+  return R;
+}
+// Baris tanpa tanggal (atau "Pagi"/"Malam") ikut tanggal di atasnya. Rentang "a-b" memakai tanggal awal.
+function parse(text){
+  const rows=csv(text);const h=rows.shift()||[];
+  const col=re=>h.findIndex(x=>re.test(x.trim()));
+  const cD=col(/^(tanggal|date)$/i),cA=col(/^(aktivitas|activity)$/i),cC=col(/^check\s*list$/i),cR=col(/^remark$/i);
+  if(cD<0||cA<0||cC<0)throw new Error("Kolom Tanggal/Aktivitas/CheckList tidak ditemukan");
+  const days=new Map();let cur=null,lastY=T.getFullYear();
+  for(const r of rows){
+    const m=/^(\d{1,2})\/(\d{1,2})\/(\d{1,4})/.exec((r[cD]||"").trim());
+    if(m){let y=+m[3];if(y<2000)y=lastY;lastY=y;cur=new Date(y,m[2]-1,+m[1])}
+    const a=(r[cA]||"").trim(),rm=cR<0?"":(r[cR]||"").trim();
+    if(!cur||(!a&&!rm))continue;
+    const k=+cur;if(!days.has(k))days.set(k,{d:cur,items:[],rm:[]});
+    const g=days.get(k);
+    if(a)g.items.push({a,ok:/^true$/i.test((r[cC]||"").trim())});
+    if(rm)g.rm.push(rm);
+  }
+  return [...days.values()].sort((x,y)=>x.d-y.d);
+}
+// Ringkasan latihan aplikasi (/api/applog, dari database server.py): {days:[{d:"YYYY-MM-DD",sessions,answers,ok,v,t,x}], mocks:[{d,n,score}]}
+function mergeApp(days,app){
+  if(!app||!Array.isArray(app.days))return days;
+  const byK=new Map(days.map(g=>[+g.d,g]));
+  app.days.forEach(a=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(a.d)||!(a.answers>0))return;const d=P(a.d);let g=byK.get(+d);if(!g){g={d,items:[],rm:[]};byK.set(+d,g)}g.app=a});
+  return [...byK.values()].sort((x,y)=>x.d-y.d);
+}
+const studiedOn=g=>g.items.some(i=>i.ok)||!!g.app;
+const pct=(ok,n)=>n?Math.round(ok/n*100)+"%":"—";
+const appLine=a=>`${a.sessions} sesi · ${a.answers} jawaban · ${pct(a.ok,a.answers)} tepat`;
+function summarize(days,app){
+  days=mergeApp(days,app);
+  const studied=days.filter(studiedOn);
+  const last=studied.length?studied[studied.length-1].d:null;
+  // bab buku tahap sekarang
+  const done=new Set(),tries={};
+  days.forEach(g=>g.items.forEach(i=>{const m=STAGE.re.exec(i.a);if(!m)return;const n=+m[1];if(i.ok)done.add(n);else tries[n]=(tries[n]||0)+1}));
+  let next=1;while(done.has(next))next++;
+  const S=P(STAGE.start),E=P(STAGE.finish);
+  const expect=Math.max(0,Math.min(STAGE.total,STAGE.total*(T-S)/(E-S)));
+  const left=STAGE.total-done.size,weeks=Math.max(0,(E-T)/DAY/7);
+  // minggu Senin–Minggu, 12 minggu terakhir termasuk minggu ini
+  const m0=mon(T),wk=[];
+  for(let i=11;i>=0;i--){const s=new Date(m0.getFullYear(),m0.getMonth(),m0.getDate()-7*i);wk.push({s,n:0,miss:0,app:{days:0,sessions:0,answers:0,ok:0}})}
+  days.forEach(g=>{const w=wk.find(w=>g.d>=w.s&&diff(g.d,w.s)<7);if(!w)return;if(studiedOn(g))w.n++;else if(g.items.length)w.miss++;
+    if(g.app){w.app.days++;w.app.sessions+=g.app.sessions;w.app.answers+=g.app.answers;w.app.ok+=g.app.ok}});
+  const mocks=app&&Array.isArray(app.mocks)?app.mocks.filter(m=>/^\d{4}-\d{2}-\d{2}$/.test(m.d)):[];
+  return {days,studied,last,done,tries,next,expect,left,weeks,wk,hasApp:!!app,mock:mocks[mocks.length-1]||null};
+}
+function focus(s){
+  const since=s.last?diff(T,s.last):99,lbl=STAGE.label;
+  if(s.left<=0||T>=P(STAGE.finish))return `Latihan soal dan mock test ${lbl}: satu set penuh per minggu sampai tes ${F(P(STAGE.test))}.`;
+  const nt=s.tries[s.next]||0;
+  if(since>=4)return `Kembali ke ritme: 20–30 menit sehari, mulai dari Bab ${s.next} ${lbl}.`;
+  if(s.done.size+1<s.expect)return `Kejar jadwal: tuntaskan Bab ${s.next} dan Bab ${s.next+1} ${lbl} minggu ini.`;
+  if(nt)return `Tuntaskan Bab ${s.next} ${lbl} (sudah direncanakan ${nt} kali tapi belum selesai). Bagi jadi dua sesi pendek.`;
+  return `Lanjut Bab ${s.next} ${lbl}.`;
+}
+function render(s,fetchedAt){
+  const lbl=STAGE.label,since=s.last?diff(T,s.last):null;
+  const gap=s.done.size-s.expect;
+  const status=gap>=-.5?"Sesuai jadwal":"Tertinggal ±"+Math.ceil(-gap-.5)+" bab";
+  const pace=s.weeks>0?(s.left/s.weeks):s.left;
+  const lw=s.wk[10],tw=s.wk[11];
+  const fg=(lab,big,sub)=>`<div class="fg"><small>${lab}</small><strong>${big}</strong><span>${sub}</span></div>`;
+  $("psub").textContent=`Dari Google Sheet log belajar (tab HSK Update)${s.hasApp?" dan aplikasi latihan HSK":""}, ${s.studied.length} hari belajar tercatat sejak ${s.days.length?F(s.days[0].d)+" "+s.days[0].d.getFullYear():"—"}.`+(fetchedAt?` Diambil ${fetchedAt.toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}.`:"");
+  $("pfigs").innerHTML=
+    fg(`Bab buku ${lbl}`,`${s.done.size}/${STAGE.total}`,`${status}; target ${N1(s.expect)} bab per hari ini`)+
+    fg("Hari belajar minggu ini",`${tw.n} hari`,`Minggu lalu ${lw.n} hari`)+
+    fg("Terakhir belajar",since===null?"—":since===0?"Hari ini":since+" hari",s.last?(since?"lalu, ":"")+HR[s.last.getDay()]+" "+F(s.last):"Belum ada catatan");
+  const we=new Date(lw.s.getFullYear(),lw.s.getMonth(),lw.s.getDate()+6);
+  const lwDays=s.days.filter(g=>g.d>=lw.s&&g.d<=we);
+  const okA=lwDays.flatMap(g=>g.items.filter(i=>i.ok).map(i=>i.a));
+  $("pweek").innerHTML=`<h3>Ringkasan minggu lalu (${F(lw.s)}–${F(we)})</h3><dl>
+    <dt>Belajar</dt><dd>${lw.n} dari 7 hari${lw.miss?`; ${lw.miss} hari direncanakan tapi tidak jalan`:""}${okA.length?`<br><span style="color:var(--mut);font-size:14px">${esc([...new Set(okA)].join(", "))}</span>`:""}</dd>
+    ${s.hasApp?`<dt>Aplikasi</dt><dd>${lw.app.answers?`${lw.app.sessions} sesi, ${lw.app.answers} jawaban di ${lw.app.days} hari; ${pct(lw.app.ok,lw.app.answers)} tepat`:"Tidak ada latihan di aplikasi."}${s.mock?`<br><span style="color:var(--mut);font-size:14px">Mock test terakhir: ${s.mock.score}/200, ${F(P(s.mock.d))}</span>`:""}</dd>`:""}
+    <dt>Status</dt><dd>${status}: ${s.done.size} dari ${STAGE.total} bab ${lbl} selesai; seharusnya ±${N1(s.expect)} bab per hari ini.</dd>
+    <dt>Laju perlu</dt><dd>${s.left} bab lagi dalam ${Math.round(s.weeks)} minggu sampai ${F(P(STAGE.finish))}: <b>${N1(pace)} bab per minggu</b>${pace>0?` (satu bab tiap ±${Math.max(1,Math.round(7/pace))} hari)`:""}.</dd>
+    </dl><div class="fx"><b>Fokus minggu ini</b>${esc(focus(s))}</div>`;
+  const pb=$("pbars");
+  pb.setAttribute("aria-label","Hari belajar per minggu, 12 minggu terakhir: "+s.wk.map(w=>F(w.s)+" "+w.n).join(", "));
+  pb.innerHTML=s.wk.map((w,i)=>`<div class="${i===11?"cur":""}" title="Minggu ${F(w.s)}: ${w.n} hari belajar"><span>${w.n||""}</span><u style="height:${w.n/7*72}px"></u></div>`).join("");
+  $("pbarl").innerHTML=s.wk.map((w,i)=>`<span>${i===11?"ini":i%2?"":F(w.s)}</span>`).join("");
+  $("plog").innerHTML=s.days.slice(-8).reverse().map(g=>`<li><span class="d">${HR[g.d.getDay()]} ${F(g.d)}</span><span>${g.items.map(i=>`<span class="a${i.ok?"":" no"}">${i.ok?"✓":"○"} ${esc(i.a)}${i.ok?"":" (belum)"}</span>`).join("")}${g.app?`<span class="a">✓ Aplikasi: ${appLine(g.app)}</span>`:""}${g.rm.map(r=>`<span class="r">${esc(r)}</span>`).join("")}</span></li>`).join("");
+}
+// Ringkasan aplikasi bersifat opsional: bila belum diatur atau gagal, bagian ini memakai Sheet saja.
+const appLog=fetch("/api/applog").then(r=>r.ok?r.json():null).catch(()=>null);
+fetch("/api/log").then(r=>{if(!r.ok)throw new Error(r.status);const at=r.headers.get("X-Fetched-At");return r.text().then(t=>[t,at?new Date(at):null])})
+  .then(([t,at])=>appLog.then(app=>render(summarize(parse(t),app),at)))
+  .catch(()=>{$("psub").textContent="Log belajar tidak bisa dimuat. Bagian ini butuh server aplikasi (python server.py atau Heroku) dengan LOG_SHEET_ID terisi, dan Google Sheet yang dibagikan lewat link.";});
+}
+</script>
+</body>
+</html>

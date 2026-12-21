@@ -8,3 +8,6 @@ __pycache__/
 *.zip
 *.mp3
 !public/audio/*.mp3
+
+# Konteks pribadi untuk Claude Code (tidak untuk repo publik)
+CLAUDE.local.md

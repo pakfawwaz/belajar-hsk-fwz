@@ -1,9 +1,9 @@
 // Service worker: aplikasi tetap terbuka saat sinyal hilang.
 // Network-first untuk file statis (selalu versi terbaru bila online), cache sebagai cadangan.
 // /api/* tidak pernah di-cache.
-const CACHE = "hsk-v2";
+const CACHE = "hsk-v3";
 const AUDIO = "hsk-audio";
-const CORE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CORE = ["/", "/hsk1/", "/kalender/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -31,7 +31,8 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  const key = req.mode === "navigate" ? "/" : req;
+  // tiap halaman punya kunci cache sendiri (Beranda, /hsk1/, /kalender/)
+  const key = req.mode === "navigate" ? url.pathname : req;
   e.respondWith(
     fetch(req)
       .then((res) => {

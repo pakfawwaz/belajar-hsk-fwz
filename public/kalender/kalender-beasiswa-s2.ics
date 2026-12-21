@@ -1,0 +1,621 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Kalender Beasiswa S2//ID
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Beasiswa S2 2027-2028
+BEGIN:VEVENT
+UID:L1@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20261213
+DTEND;VALUE=DATE:20261214
+SUMMARY:[Mandarin] Tes: HSK 1 (HSK 3.0) — sudah dites ✓
+DESCRIPTION:Sudah dites 13 Des 2026. Sesi reguler HSK 3.0 yang pertama\; level 1 = 300 kata kumulatif. Langkah berikutnya: HSK 2 tanggal 16 Mei 2027.\nhttps://www.chinesetest.cn/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:L2@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270113
+DTEND;VALUE=DATE:20270114
+SUMMARY:[Mandarin] Info: Perkiraan hasil HSK 1 keluar
+DESCRIPTION:Sekitar 1 bulan setelah tes 13 Des 2026. Cek di chinesetest.cn dengan nomor ujian. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.chinesetest.cn/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:L3@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270419
+DTEND;VALUE=DATE:20270420
+SUMMARY:[Mandarin] Batas daftar: Batas daftar HSK 2 (tes kertas)
+DESCRIPTION:Tanggal resmi dari kalender CTI 2027. Pusat tes bisa menutup lebih awal\; versi internet ditutup 6 Mei.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Mandarin] Batas daftar: Batas daftar HSK 2 (tes kertas)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:L4@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270516
+DTEND;VALUE=DATE:20270517
+SUMMARY:[Mandarin] Tes: HSK 2
+DESCRIPTION:Level 2 = 500 kata kumulatif (HSK 3.0).
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Mandarin] Tes: HSK 2
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:L5@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270816
+DTEND;VALUE=DATE:20270817
+SUMMARY:[Mandarin] Batas daftar: Batas daftar HSK 3 + HSKK 3 (tes kertas)
+DESCRIPTION:Versi internet ditutup 2 Sep 2027. Daftarkan tes tulis dan tes bicara sekaligus.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Mandarin] Batas daftar: Batas daftar HSK 3 + HSKK 3 (tes kertas)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:L6@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270912
+DTEND;VALUE=DATE:20270913
+SUMMARY:[Mandarin] Tes: HSK 3 + HSKK 3 (target utama)
+DESCRIPTION:Level 3 = 1.000 kata kumulatif. Di HSK 3.0\, pelamar level 3 ke atas mendaftar tes bicara di level yang sama\; tes tulis dan tes bicara diadakan di tanggal yang sama. Konfirmasi jadwal HSKK ke pusat tes.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Mandarin] Tes: HSK 3 + HSKK 3 (target utama)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:L11@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271012
+DTEND;VALUE=DATE:20271013
+SUMMARY:[Mandarin] Info: Perkiraan hasil HSK 3 + HSKK 3 keluar
+DESCRIPTION:Sekitar 1 bulan setelah tes\, tepat sebelum pintu pendaftaran Oktober 2027 dibuka. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:L7-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271001
+DTEND;VALUE=DATE:20271002
+SUMMARY:[Mandarin] Buka: Slot target TOCFL Band A\, level 2 (A2)
+DESCRIPTION:Target utama. Jadwal TOCFL Indonesia 2027 belum terbit\; pantau Divisi Pendidikan TETO. Hasil keluar sekitar 1 bulan setelah tes\, jadi masih sempat untuk tenggat Taiwan Desember–Maret. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://studiditaiwan.blogspot.com/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:L7-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271130
+DTEND;VALUE=DATE:20271201
+SUMMARY:[Mandarin] Tutup: Slot target TOCFL Band A\, level 2 (A2)
+DESCRIPTION:Target utama. Jadwal TOCFL Indonesia 2027 belum terbit\; pantau Divisi Pendidikan TETO. Hasil keluar sekitar 1 bulan setelah tes\, jadi masih sempat untuk tenggat Taiwan Desember–Maret. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://studiditaiwan.blogspot.com/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Mandarin] Tutup: Slot target TOCFL Band A\, level 2 (A2)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:P1@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270131
+DTEND;VALUE=DATE:20270201
+SUMMARY:[Persiapan] Target: Shortlist program S2 berbahasa Inggris
+DESCRIPTION:Untuk tiap kampus\, cek bahasa pengantar\, syarat IELTS/TOEFL\, dan apakah beasiswa diajukan bersamaan dengan admisi.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P2@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270630
+DTEND;VALUE=DATE:20270701
+SUMMARY:[Persiapan] Target: Cek masa berlaku TOEFL/IELTS
+DESCRIPTION:Skor berlaku 2 tahun dan harus masih valid saat mendaftar (Okt 2027–Mar 2028). Kalau perlu tes ulang\, jadwalkan paling lambat September 2027.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P3@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270831
+DTEND;VALUE=DATE:20270901
+SUMMARY:[Persiapan] Target: Minta 2–3 surat rekomendasi
+DESCRIPTION:Dari atasan langsung dan dosen. Beberapa beasiswa meminta surat terpisah dari surat untuk admisi.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P4@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270930
+DTEND;VALUE=DATE:20271001
+SUMMARY:[Persiapan] Target: Dokumen siap: ijazah\, transkrip\, CV\, study plan
+DESCRIPTION:Legalisir dan terjemahan resmi. Scan harus jelas\, karena CSC tidak menanggung akibat berkas yang tidak terbaca.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P5@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271031
+DTEND;VALUE=DATE:20271101
+SUMMARY:[Persiapan] Target: Kontak calon pembimbing & minta pre-admission letter
+DESCRIPTION:Wajib untuk CSC jalur Kedubes Indonesia (minimal dari satu kampus). Juga penting untuk MPhil Hong Kong.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P6@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280115
+DTEND;VALUE=DATE:20280116
+SUMMARY:[Persiapan] Target: Pemeriksaan kesehatan (formulir CSC)
+DESCRIPTION:Formulir pemeriksaan kesehatan untuk orang asing termasuk dalam lampiran pengumuman CSC.
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:P7@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280901
+DTEND;VALUE=DATE:20280902
+SUMMARY:[Persiapan] Info: Mulai kuliah\, intake September 2028
+DESCRIPTION:Tanggal registrasi pasti berbeda tiap kampus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C1-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271013
+DTEND;VALUE=DATE:20271014
+SUMMARY:[Tiongkok] Buka: Fudan: CSC jalur pascasarjana + Shanghai Gov
+DESCRIPTION:Pada siklus 2026 periodenya 13 Okt–12 Des\, salah satu yang paling awal. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://iso.fudan.edu.cn/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C1-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271212
+DTEND;VALUE=DATE:20271213
+SUMMARY:[Tiongkok] Tutup: Fudan: CSC jalur pascasarjana + Shanghai Gov
+DESCRIPTION:Pada siklus 2026 periodenya 13 Okt–12 Des\, salah satu yang paling awal. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://iso.fudan.edu.cn/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: Fudan: CSC jalur pascasarjana + Shanghai Gov
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C2-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271027
+DTEND;VALUE=DATE:20271028
+SUMMARY:[Tiongkok] Buka: CSC jalur Kedubes Tiongkok\, Jakarta (Type A)
+DESCRIPTION:Termasuk jalur China–Indonesia (20 beasiswa penuh di siklus 2027/28). Usia maks. 35 tahun untuk S2. Perlu pre-admission letter. Program berbahasa Inggris memakai IELTS/TOEFL\; HSK 4 hanya wajib untuk program berbahasa Mandarin. Kode agensi Indonesia: 3602. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.campuschina.org/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C2-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280214
+DTEND;VALUE=DATE:20280215
+SUMMARY:[Tiongkok] Tutup: CSC jalur Kedubes Tiongkok\, Jakarta (Type A)
+DESCRIPTION:Termasuk jalur China–Indonesia (20 beasiswa penuh di siklus 2027/28). Usia maks. 35 tahun untuk S2. Perlu pre-admission letter. Program berbahasa Inggris memakai IELTS/TOEFL\; HSK 4 hanya wajib untuk program berbahasa Mandarin. Kode agensi Indonesia: 3602. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.campuschina.org/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: CSC jalur Kedubes Tiongkok\, Jakarta (Type A)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C3-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271117
+DTEND;VALUE=DATE:20271118
+SUMMARY:[Tiongkok] Buka: CAS-ANSO Scholarship (USTC)
+DESCRIPTION:Beasiswa penuh untuk S2 dan S3. Daftar lewat USTC atau UCAS\, jangan keduanya karena akan didiskualifikasi. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://ic.ustc.edu.cn/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C3-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280228
+DTEND;VALUE=DATE:20280229
+SUMMARY:[Tiongkok] Tutup: CAS-ANSO Scholarship (USTC)
+DESCRIPTION:Beasiswa penuh untuk S2 dan S3. Daftar lewat USTC atau UCAS\, jangan keduanya karena akan didiskualifikasi. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://ic.ustc.edu.cn/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: CAS-ANSO Scholarship (USTC)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C4-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271201
+DTEND;VALUE=DATE:20271202
+SUMMARY:[Tiongkok] Buka: Tsinghua / PKU: beasiswa kampus + Beijing Gov
+DESCRIPTION:Tsinghua punya Full Scholarship dan Tuition Scholarship\; pelamar harus sudah pra-diterima departemen. Beijing Gov umumnya Desember–April. Tanggal pasti berbeda tiap kampus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C4-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280415
+DTEND;VALUE=DATE:20280416
+SUMMARY:[Tiongkok] Tutup: Tsinghua / PKU: beasiswa kampus + Beijing Gov
+DESCRIPTION:Tsinghua punya Full Scholarship dan Tuition Scholarship\; pelamar harus sudah pra-diterima departemen. Beijing Gov umumnya Desember–April. Tanggal pasti berbeda tiap kampus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: Tsinghua / PKU: beasiswa kampus + Beijing Gov
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C5-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271201
+DTEND;VALUE=DATE:20271202
+SUMMARY:[Tiongkok] Buka: CSC Type B & beasiswa provinsi: ZJU\, NJU\, WHU\, Tongji\, HIT
+DESCRIPTION:Ada Zhejiang Gov (ZJU)\, Jasmine Jiangsu (NJU\, pola Jan–Mei)\, dan Hubei (WHU). Cek tanggal di halaman admisi internasional tiap kampus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C5-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280331
+DTEND;VALUE=DATE:20280401
+SUMMARY:[Tiongkok] Tutup: CSC Type B & beasiswa provinsi: ZJU\, NJU\, WHU\, Tongji\, HIT
+DESCRIPTION:Ada Zhejiang Gov (ZJU)\, Jasmine Jiangsu (NJU\, pola Jan–Mei)\, dan Hubei (WHU). Cek tanggal di halaman admisi internasional tiap kampus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: CSC Type B & beasiswa provinsi: ZJU\, NJU\, WHU\, Tongji\, HIT
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C6@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280215
+DTEND;VALUE=DATE:20280216
+SUMMARY:[Tiongkok] Deadline: SJTU: deadline CSC Type B
+DESCRIPTION:Siklus 2027 ditutup 15 Februari. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://en.sjtu.edu.cn/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Deadline: SJTU: deadline CSC Type B
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C7@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280331
+DTEND;VALUE=DATE:20280401
+SUMMARY:[Tiongkok] Deadline: SJTU: Shanghai Gov + SJTU Scholarship
+DESCRIPTION:Siklus 2027 ditutup 31 Maret. Beasiswa diajukan di formulir aplikasi program\, tanpa formulir terpisah. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://en.sjtu.edu.cn/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Deadline: SJTU: Shanghai Gov + SJTU Scholarship
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C8@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280715
+DTEND;VALUE=DATE:20280716
+SUMMARY:[Tiongkok] Info: Perkiraan pengumuman CSC (Juli–Agustus)
+DESCRIPTION:Cek status di sistem CSC. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C9-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280401
+DTEND;VALUE=DATE:20280402
+SUMMARY:[Tiongkok] Buka: Schwarzman Scholars (Tsinghua)\, intake 2029
+DESCRIPTION:S2 Global Affairs 1 tahun\, didanai penuh. Usia 18 sampai belum 29 tahun per 1 Agustus tahun masuk. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.schwarzmanscholars.org/admissions/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C9-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280915
+DTEND;VALUE=DATE:20280916
+SUMMARY:[Tiongkok] Tutup: Schwarzman Scholars (Tsinghua)\, intake 2029
+DESCRIPTION:S2 Global Affairs 1 tahun\, didanai penuh. Usia 18 sampai belum 29 tahun per 1 Agustus tahun masuk. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.schwarzmanscholars.org/admissions/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: Schwarzman Scholars (Tsinghua)\, intake 2029
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C10-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280901
+DTEND;VALUE=DATE:20280902
+SUMMARY:[Tiongkok] Buka: Yenching Academy (PKU)\, intake 2029
+DESCRIPTION:S2 China Studies 2 tahun berbahasa Inggris\, didanai penuh. Kelas Mandarin wajib\, jadi skor HSK/TOCFL menjadi nilai plus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://yenchingacademy.pku.edu.cn/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:C10-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20281130
+DTEND;VALUE=DATE:20281201
+SUMMARY:[Tiongkok] Tutup: Yenching Academy (PKU)\, intake 2029
+DESCRIPTION:S2 China Studies 2 tahun berbahasa Inggris\, didanai penuh. Kelas Mandarin wajib\, jadi skor HSK/TOCFL menjadi nilai plus. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://yenchingacademy.pku.edu.cn/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Tiongkok] Tutup: Yenching Academy (PKU)\, intake 2029
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:C11@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20281027
+DTEND;VALUE=DATE:20281028
+SUMMARY:[Tiongkok] Info: CSC 2029/30 diperkirakan dibuka
+DESCRIPTION:Mengikuti pola pembukaan akhir Oktober. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:H1-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270901
+DTEND;VALUE=DATE:20270902
+SUMMARY:[Hong Kong] Buka: MPhil (S2 riset) putaran utama: HKU\, CUHK\, HKUST\, PolyU\, CityU
+DESCRIPTION:Ini jalur S2 yang paling realistis untuk didanai di Hong Kong: dana riset dari kampus ditambah Belt and Road Scholarship untuk mahasiswa riset pascasarjana (Indonesia termasuk negara prioritas). Cek besaran dana tiap program. HKPFS khusus PhD. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.gs.cuhk.edu.hk/admissions/scholarships-fees/scholarships
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:H1-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271201
+DTEND;VALUE=DATE:20271202
+SUMMARY:[Hong Kong] Tutup: MPhil (S2 riset) putaran utama: HKU\, CUHK\, HKUST\, PolyU\, CityU
+DESCRIPTION:Ini jalur S2 yang paling realistis untuk didanai di Hong Kong: dana riset dari kampus ditambah Belt and Road Scholarship untuk mahasiswa riset pascasarjana (Indonesia termasuk negara prioritas). Cek besaran dana tiap program. HKPFS khusus PhD. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.gs.cuhk.edu.hk/admissions/scholarships-fees/scholarships
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Hong Kong] Tutup: MPhil (S2 riset) putaran utama: HKU\, CUHK\, HKUST\, PolyU\, CityU
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:H2-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271202
+DTEND;VALUE=DATE:20271203
+SUMMARY:[Hong Kong] Buka: MPhil putaran clearing (contoh: CUHK)
+DESCRIPTION:Tidak semua program membuka putaran clearing\, dan peluang dananya lebih kecil. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:H2-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280331
+DTEND;VALUE=DATE:20280401
+SUMMARY:[Hong Kong] Tutup: MPhil putaran clearing (contoh: CUHK)
+DESCRIPTION:Tidak semua program membuka putaran clearing\, dan peluang dananya lebih kecil. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Hong Kong] Tutup: MPhil putaran clearing (contoh: CUHK)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:H3-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280901
+DTEND;VALUE=DATE:20280902
+SUMMARY:[Hong Kong] Buka: MPhil putaran utama\, intake 2029
+DESCRIPTION:Pola yang sama dengan tahun sebelumnya. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:H3-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20281201
+DTEND;VALUE=DATE:20281202
+SUMMARY:[Hong Kong] Tutup: MPhil putaran utama\, intake 2029
+DESCRIPTION:Pola yang sama dengan tahun sebelumnya. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Hong Kong] Tutup: MPhil putaran utama\, intake 2029
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T1-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20270928
+DTEND;VALUE=DATE:20270929
+SUMMARY:[Taiwan] Buka: NTU putaran 1 (masuk Sep 2028)
+DESCRIPTION:Siklus sebelumnya: 29 Sep–5 Nov. Outstanding International Graduate Student Scholarship memberi pembebasan SPP sampai NT$65.000 + NT$8.000/bulan\, dan diajukan saat mendaftar. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://admissions.ntu.edu.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T1-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271105
+DTEND;VALUE=DATE:20271106
+SUMMARY:[Taiwan] Tutup: NTU putaran 1 (masuk Sep 2028)
+DESCRIPTION:Siklus sebelumnya: 29 Sep–5 Nov. Outstanding International Graduate Student Scholarship memberi pembebasan SPP sampai NT$65.000 + NT$8.000/bulan\, dan diajukan saat mendaftar. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://admissions.ntu.edu.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: NTU putaran 1 (masuk Sep 2028)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T2-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271201
+DTEND;VALUE=DATE:20271202
+SUMMARY:[Taiwan] Buka: TaiwanICDF Scholarship
+DESCRIPTION:Indonesia termasuk negara yang memenuhi syarat. Hanya untuk program yang tercantum di guidebook\; cek apakah ada program di NTU\, NTHU\, NYCU\, atau NCKU. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.icdf.org.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T2-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280315
+DTEND;VALUE=DATE:20280316
+SUMMARY:[Taiwan] Tutup: TaiwanICDF Scholarship
+DESCRIPTION:Indonesia termasuk negara yang memenuhi syarat. Hanya untuk program yang tercantum di guidebook\; cek apakah ada program di NTU\, NTHU\, NYCU\, atau NCKU. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://www.icdf.org.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: TaiwanICDF Scholarship
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T3-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271215
+DTEND;VALUE=DATE:20271216
+SUMMARY:[Taiwan] Buka: NTHU: admisi pascasarjana Fall 2028
+DESCRIPTION:Siklus sebelumnya: 15 Des–25 Feb. Ketentuan NTHU International Student Scholarship ada di guideline admisi. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://apply.nthu.edu.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T3-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280225
+DTEND;VALUE=DATE:20280226
+SUMMARY:[Taiwan] Tutup: NTHU: admisi pascasarjana Fall 2028
+DESCRIPTION:Siklus sebelumnya: 15 Des–25 Feb. Ketentuan NTHU International Student Scholarship ada di guideline admisi. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://apply.nthu.edu.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: NTHU: admisi pascasarjana Fall 2028
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T4-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271220
+DTEND;VALUE=DATE:20271221
+SUMMARY:[Taiwan] Buka: NYCU: admisi + International Student Scholarship
+DESCRIPTION:Stipend S2 NT$7.000–25.000/bulan\; SPP dibebaskan atau dikenakan tarif mahasiswa lokal. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T4-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280315
+DTEND;VALUE=DATE:20280316
+SUMMARY:[Taiwan] Tutup: NYCU: admisi + International Student Scholarship
+DESCRIPTION:Stipend S2 NT$7.000–25.000/bulan\; SPP dibebaskan atau dikenakan tarif mahasiswa lokal. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: NYCU: admisi + International Student Scholarship
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T5-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20271220
+DTEND;VALUE=DATE:20271221
+SUMMARY:[Taiwan] Buka: NCKU: admisi + Distinguished International Student Scholarship
+DESCRIPTION:Diputuskan dari berkas admisi: pembebasan SPP penuh + stipend yang besarnya ditetapkan fakultas. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://oia.ncku.edu.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T5-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280315
+DTEND;VALUE=DATE:20280316
+SUMMARY:[Taiwan] Tutup: NCKU: admisi + Distinguished International Student Scholarship
+DESCRIPTION:Diputuskan dari berkas admisi: pembebasan SPP penuh + stipend yang besarnya ditetapkan fakultas. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://oia.ncku.edu.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: NCKU: admisi + Distinguished International Student Scholarship
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T6-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280201
+DTEND;VALUE=DATE:20280202
+SUMMARY:[Taiwan] Buka: MOE Taiwan Scholarship (TETO Jakarta)
+DESCRIPTION:SPP ditanggung sampai NT$40.000/semester + NT$20.000/bulan untuk S2. Harus sudah mendaftar ke kampus. Lampirkan skor TOCFL sebagai nilai tambah. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://taiwanscholarship.moe.gov.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T6-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280331
+DTEND;VALUE=DATE:20280401
+SUMMARY:[Taiwan] Tutup: MOE Taiwan Scholarship (TETO Jakarta)
+DESCRIPTION:SPP ditanggung sampai NT$40.000/semester + NT$20.000/bulan untuk S2. Harus sudah mendaftar ke kampus. Lampirkan skor TOCFL sebagai nilai tambah. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://taiwanscholarship.moe.gov.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: MOE Taiwan Scholarship (TETO Jakarta)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T7-open@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20280928
+DTEND;VALUE=DATE:20280929
+SUMMARY:[Taiwan] Buka: NTU putaran 1\, intake 2029
+DESCRIPTION:Pola yang sama dengan tahun sebelumnya. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://admissions.ntu.edu.tw/
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:T7-close@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20281105
+DTEND;VALUE=DATE:20281106
+SUMMARY:[Taiwan] Tutup: NTU putaran 1\, intake 2029
+DESCRIPTION:Pola yang sama dengan tahun sebelumnya. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)\nhttps://admissions.ntu.edu.tw/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[Taiwan] Tutup: NTU putaran 1\, intake 2029
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:T8@kalender-beasiswa-s2
+DTSTAMP:20261221T095510Z
+DTSTART;VALUE=DATE:20281201
+DTEND;VALUE=DATE:20281202
+SUMMARY:[Taiwan] Info: TaiwanICDF 2029 diperkirakan dibuka
+DESCRIPTION:Pola pembukaan 1 Desember. (Tanggal perkiraan dari siklus sebelumnya — cek ulang.)
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR

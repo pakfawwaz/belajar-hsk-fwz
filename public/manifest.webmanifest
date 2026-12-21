@@ -1,7 +1,7 @@
 {
-  "name": "Belajar HSK 1",
-  "short_name": "HSK 1",
-  "description": "Flashcard kosakata, terjemahan, dan mock test HSK 1",
+  "name": "Belajar Mandarin",
+  "short_name": "Mandarin",
+  "description": "Flashcard HSK, mock test, dan kalender beasiswa S2",
   "lang": "id",
   "start_url": "/",
   "scope": "/",
