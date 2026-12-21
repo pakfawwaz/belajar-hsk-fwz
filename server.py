@@ -4,18 +4,22 @@
 - POST /api/grade  -> menilai terjemahan murid lewat OpenAI memakai env AI_KEY
 - POST /api/sync, /api/sync/reset -> sinkron progress belajar ke Postgres (opsional)
 - GET  /api/status -> memberi tahu frontend fitur apa yang aktif
+- GET  /api/summary -> ringkasan harian (tanpa isi jawaban) untuk kalender beasiswa; butuh token
 
 Env:
   AI_KEY       API key OpenAI (wajib untuk penilaian AI)
   AI_MODEL     model OpenAI (default: gpt-4o-mini)
   RATE_LIMIT   maks. penilaian per IP per jam (default: 200)
   HSK_DB_URL   URL Postgres untuk sinkron progress (fallback: DATABASE_URL)
+  SUMMARY_TOKEN      token rahasia yang juga dipasang di kalender (HSK_APP_TOKEN)
+  SUMMARY_USER_HASH  "ID ringkasan" dari tab Progress (SHA-256 kode sinkron, bukan kodenya)
   PORT         diisi otomatis oleh Heroku
 """
 
 import base64
 import gzip
 import hashlib
+import hmac
 import json
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -109,6 +113,11 @@ _hits_lock = threading.Lock()
 SYNC_BODY = 256 * 1024
 SYNC_RATE_LIMIT = 300
 SYNC_READY = False  # diisi saat start jika database bisa dihubungi
+
+# Ringkasan untuk kalender beasiswa (opsional): token bersama + ID ringkasan pemilik
+SUMMARY_TOKEN = os.environ.get("SUMMARY_TOKEN", "").strip()
+SUMMARY_USER_HASH = os.environ.get("SUMMARY_USER_HASH", "").strip().lower()
+SUMMARY_RATE_LIMIT = 120
 
 
 def rate_limited(ip, bucket="grade", limit=None):
@@ -241,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/api/status":
             return self._send(200, {"ai": bool(AI_KEY), "sync": SYNC_READY}, head=head)
+        if path == "/api/summary":
+            return self._summary(head)
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (ROOT / rel).resolve()
         if ROOT not in target.parents or not target.is_file():
@@ -279,6 +290,23 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "Format permintaan tidak valid."})
             return None
         return payload
+
+    def _summary(self, head=False):
+        """Ringkasan harian untuk kalender beasiswa. Butuh header Authorization: Bearer SUMMARY_TOKEN."""
+        if not (SYNC_READY and SUMMARY_TOKEN and SUMMARY_USER_HASH):
+            return self._send(503, {"error": "Ringkasan belum aktif."}, head=head)
+        if rate_limited(self._client_ip(), "summary", SUMMARY_RATE_LIMIT):
+            return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."}, head=head)
+        sent = self.headers.get("Authorization", "")
+        if not hmac.compare_digest(sent.encode(), f"Bearer {SUMMARY_TOKEN}".encode()):
+            return self._send(401, {"error": "Token tidak valid."}, head=head)
+        try:
+            return self._send(200, progress_store.summary(SUMMARY_USER_HASH), head=head)
+        except progress_store.SyncError as e:
+            return self._send(400, {"error": str(e)}, head=head)
+        except Exception as e:  # noqa: BLE001
+            print(f"summary error: {type(e).__name__}", flush=True)
+            return self._send(502, {"error": "Penyimpanan sedang bermasalah, coba lagi."}, head=head)
 
     def _sync(self, path):
         if not SYNC_READY:

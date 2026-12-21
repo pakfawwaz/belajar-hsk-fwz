@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import time
 
 try:
     import psycopg
@@ -125,6 +126,49 @@ def sync(code, have, push):
         if not isinstance(mine, int) or mine < n:
             pull.append(data)
     return {"pull": pull, "total": len(rows)}
+
+
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+PASS = {"v": 100, "t": 80, "x": 100}  # batas "benar" sama dengan halaman Progress
+TZ_OFFSET_MS = 7 * 3600 * 1000       # tanggal dihitung dalam WIB (Asia/Jakarta, tanpa DST)
+
+
+def summary(user_hash, days=120):
+    """Ringkasan harian tanpa isi jawaban, untuk kalender beasiswa.
+    user_hash = SHA-256 kode sinkron (bukan kodenya), ditampilkan di aplikasi sebagai "ID ringkasan"."""
+    if not isinstance(user_hash, str) or not HASH_RE.match(user_hash):
+        raise SyncError("ID ringkasan tidak valid.")
+    since = int((time.time() - days * 86400) * 1000)
+    with _connect() as c:
+        rows = c.execute(
+            "SELECT data FROM hsk_sessions WHERE user_hash = %s AND ts >= %s ORDER BY ts", (user_hash, since)
+        ).fetchall()
+        total, last_ts = c.execute(
+            "SELECT count(*), max(ts) FROM hsk_sessions WHERE user_hash = %s", (user_hash,)
+        ).fetchone()
+
+    per_day, mocks = {}, []
+    for (s,) in rows:
+        it = s.get("it") or []
+        if not it:
+            continue
+        day = time.strftime("%Y-%m-%d", time.gmtime((s["ts"] + TZ_OFFSET_MS) / 1000))
+        d = per_day.setdefault(day, {"d": day, "sessions": 0, "answers": 0, "ok": 0, "v": 0, "t": 0, "x": 0})
+        d["sessions"] += 1
+        d["answers"] += len(it)
+        d["ok"] += sum(1 for _, score in it if score >= PASS.get(s.get("k"), 100))
+        if s.get("k") in ("v", "t", "x"):
+            d[s["k"]] += len(it)
+        if s.get("m") == "mock":
+            avg = sum(score for _, score in it) / len(it)
+            mocks.append({"d": day, "n": len(it), "score": round(avg * 2)})  # skala /200, sama dengan Riwayat
+    return {
+        "tz": "Asia/Jakarta",
+        "days": sorted(per_day.values(), key=lambda d: d["d"]),
+        "mocks": mocks[-10:],
+        "total_sessions": total,
+        "last_ts": last_ts,
+    }
 
 
 def reset(code):

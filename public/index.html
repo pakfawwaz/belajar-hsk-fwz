@@ -475,6 +475,13 @@
           <input type="text" id="pNewCode" placeholder="HSK-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
           <button class="btn ghost" id="pUseCode">Pakai</button>
         </div>
+        <button class="btn ghost" id="pRotate" style="margin-top:8px;width:100%">Ganti kode (progress ikut pindah)</button>
+        <div class="label">ID ringkasan untuk kalender beasiswa</div>
+        <p class="note">Sidik jari kode di atas, bukan kuncinya: tidak bisa dipakai untuk membuka atau menghapus progress. Isi ke config var <code>SUMMARY_USER_HASH</code>. Berubah bila kode diganti.</p>
+        <div class="coderow">
+          <input type="text" id="pSumId" readonly spellcheck="false">
+          <button class="btn ghost" id="pSumCopy">Salin</button>
+        </div>
       </div>
       <div class="btnrow">
         <button class="btn ghost" id="pExport">Unduh backup</button>
@@ -1697,7 +1704,14 @@ function renderProgress() {
   }).join("") : `<div class="empty">Belum ada riwayat.</div>`;
 
   $("pCode").value = P.code;
+  summaryId(P.code).then((h) => ($("pSumId").value = h), () => ($("pSumId").value = "Butuh HTTPS"));
   renderSyncStatus();
+}
+
+// ID ringkasan = SHA-256 kode sinkron (heks), sama dengan yang disimpan server sebagai user_hash
+async function summaryId(code) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 function progOpen() { renderProgress(); progSync(); }
@@ -1728,6 +1742,33 @@ $("pUseCode").onclick = async () => {
   for (const id of Object.keys(P.sessions)) P.dirty[id] = 1; // kirim progress lokal ke kode baru
   progSave(); $("pNewCode").value = "";
   await progSync(); renderProgress();
+};
+$("pSumCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("pSumId").value); $("pSumCopy").textContent = "Tersalin ✓"; }
+  catch { $("pSumId").select(); $("pSumCopy").textContent = "Salin manual"; }
+  setTimeout(() => ($("pSumCopy").textContent = "Salin"), 2000);
+};
+// Ganti kode: tarik data kode lama, kirim semua ke kode baru, lalu hapus data kode lama di server.
+$("pRotate").onclick = async () => {
+  if (!serverSync) { alert("Sinkron server belum aktif."); return; }
+  if (!confirm("Buat kode baru dan pindahkan semua progress ke sana? Data kode lama dihapus dari server, jadi perangkat lain harus memasukkan kode baru.")) return;
+  const old = P.code;
+  try {
+    await progSync();
+    if (syncErr) throw new Error(syncErr);
+    P.code = newCode(); P.lastSync = 0;
+    for (const id of Object.keys(P.sessions)) P.dirty[id] = 1;
+    progSave();
+    await progSync();
+    if (syncErr || Object.keys(P.dirty).length) throw new Error(syncErr || "sebagian sesi belum terkirim");
+    const r = await fetch("/api/sync/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: old }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    renderProgress();
+    alert("Kode baru aktif. Masukkan kode baru di perangkat lain, dan perbarui SUMMARY_USER_HASH dengan ID ringkasan yang baru.");
+  } catch (err) {
+    renderProgress();
+    alert("Gagal mengganti kode: " + err.message + (P.code !== old ? ". Perangkat ini sudah memakai kode baru, tapi data kode lama belum dihapus dari server; coba lagi nanti." : "."));
+  }
 };
 $("pExport").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "hsk1", v: 1, exported: new Date().toISOString(), sessions: Object.values(P.sessions) })], { type: "application/json" });

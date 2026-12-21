@@ -41,10 +41,23 @@ Config vars:
 | `AI_MODEL` | tidak | Default `gpt-4o-mini` |
 | `RATE_LIMIT` | tidak | Maks. penilaian per IP per jam, default `200` |
 
+| `SUMMARY_TOKEN` | tidak | Token rahasia untuk `GET /api/summary`. Nilai yang sama dipasang di kalender beasiswa sebagai `HSK_APP_TOKEN`. |
+| `SUMMARY_USER_HASH` | tidak | "ID ringkasan" dari tab Progress → Sinkron (SHA-256 kode sinkron, bukan kodenya). |
+
+### Ringkasan untuk kalender beasiswa
+
+`GET /api/summary` dengan header `Authorization: Bearer <SUMMARY_TOKEN>` mengembalikan ringkasan harian 120 hari terakhir (WIB) untuk satu pengguna (`SUMMARY_USER_HASH`): jumlah sesi, jawaban, jawaban benar, per jenis (kosakata/kalimat/ujian), dan skor mock test. Isi jawaban tidak ikut dikirim. Tanpa kedua config var, rute ini menjawab 503.
+
+```bash
+heroku config:set -a hsk-fwz SUMMARY_TOKEN=<token-acak> SUMMARY_USER_HASH=<ID ringkasan>
+```
+
+Tombol **Ganti kode** di tab Progress membuat kode sinkron baru, memindahkan semua progress ke sana, dan menghapus data kode lama dari server. ID ringkasan ikut berubah, jadi perbarui `SUMMARY_USER_HASH` setelahnya.
+
 Data progress disimpan di tabel `hsk_sessions` (dibuat otomatis). Server hanya menyimpan **hash** dari kode sinkron.
 
 ## Struktur
 
 - `public/index.html` — seluruh aplikasi (data kosakata & percakapan ada di dalamnya)
-- `server.py` — menyajikan `public/`, `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`
+- `server.py` — menyajikan `public/`, `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/summary`
 - `progress_store.py` — penyimpanan progress di Postgres
