@@ -18,6 +18,7 @@ Env:
   LOG_SHEET_ID       ID Google Sheet log belajar (dibagikan "siapa saja yang punya link")
   LOG_SHEET_TAB      nama tab log (default: HSK Update)
   SUMMARY_USER_HASH  "ID ringkasan" dari tab Progress (SHA-256 kode sinkron, bukan kodenya)
+  kode_hsk           alternatif SUMMARY_USER_HASH: kode sinkron itu sendiri; server menghitung hash-nya
   PORT         diisi otomatis oleh Heroku
 """
 
@@ -91,7 +92,9 @@ PAGE_CSP = {
     p.resolve(): _csp(p.read_bytes().decode("utf-8"), fonts=p.parent.name == "kalender")
     for p in ROOT.rglob("*.html")
 }
-DEFAULT_CSP = "default-src 'none'; frame-ancestors 'none'"
+# Untuk respons non-HTML. connect-src 'self' wajib: CSP sw.js berlaku di dalam service worker,
+# yang memakai fetch() untuk cache dan permintaan halaman.
+DEFAULT_CSP = "default-src 'none'; connect-src 'self'; frame-ancestors 'none'"
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -134,7 +137,23 @@ SYNC_RATE_LIMIT = 300
 SYNC_READY = False  # diisi saat start jika database bisa dihubungi
 
 # Data untuk bagian Progres di kalender (keduanya opsional)
-SUMMARY_USER_HASH = os.environ.get("SUMMARY_USER_HASH", "").strip().lower()
+def _summary_user_hash():
+    """Pemilik data latihan untuk kalender: SUMMARY_USER_HASH, atau dihitung dari kode sinkron
+    di config var kode_hsk / KODE_HSK (kode hanya ada di server, tidak pernah dikirim ke browser)."""
+    h = os.environ.get("SUMMARY_USER_HASH", "").strip().lower()
+    if h:
+        return h
+    code = (os.environ.get("kode_hsk") or os.environ.get("KODE_HSK") or "").strip().upper()
+    if not code:
+        return ""
+    try:
+        return progress_store._user_hash(code)
+    except progress_store.SyncError:
+        print("kode_hsk tidak valid (format HSK-XXXX-XXXX-XXXX-XXXX)", flush=True)
+        return ""
+
+
+SUMMARY_USER_HASH = _summary_user_hash()
 LOG_SHEET_ID = os.environ.get("LOG_SHEET_ID", "").strip()
 LOG_SHEET_TAB = os.environ.get("LOG_SHEET_TAB", "HSK Update").strip() or "HSK Update"
 LOG_TTL = 600            # detik; Google tidak dipanggil di setiap kunjungan

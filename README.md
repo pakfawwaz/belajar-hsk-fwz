@@ -49,6 +49,7 @@ Config vars:
 | `AI_MODEL` | tidak | Default `gpt-4o-mini` |
 | `RATE_LIMIT` | tidak | Maks. penilaian per IP per jam, default `200` |
 | `SUMMARY_USER_HASH` | tidak | "ID ringkasan" dari tab Progress → Sinkron (SHA-256 kode sinkron, bukan kodenya). Mengaktifkan data latihan di kalender. |
+| `kode_hsk` | tidak | Alternatif `SUMMARY_USER_HASH`: kode sinkron Anda; server menghitung hash-nya sendiri. Perbarui bila memakai **Ganti kode**. |
 | `LOG_SHEET_ID` | tidak | ID Google Sheet log belajar (dibagikan "siapa saja yang punya link"). Mengaktifkan log Sheet di kalender. |
 | `LOG_SHEET_TAB` | tidak | Nama tab log, default `HSK Update` |
 
@@ -71,7 +72,7 @@ Kedua rute bisa dibaca siapa pun yang membuka situs, sama seperti halaman kalend
 heroku config:set -a hsk-fwz LOG_SHEET_ID=<id-sheet> SUMMARY_USER_HASH=<ID ringkasan>
 ```
 
-Tombol **Ganti kode** di tab Progress membuat kode sinkron baru, memindahkan semua progress ke sana, dan menghapus data kode lama dari server. ID ringkasan ikut berubah, jadi perbarui `SUMMARY_USER_HASH` setelahnya.
+Tombol **Ganti kode** di tab Progress membuat kode sinkron baru, memindahkan semua progress ke sana, dan menghapus data kode lama dari server. ID ringkasan ikut berubah, jadi perbarui `SUMMARY_USER_HASH` (atau `kode_hsk`) setelahnya.
 
 Data progress disimpan di tabel `hsk_sessions` (dibuat otomatis). Server hanya menyimpan **hash** dari kode sinkron.
 
