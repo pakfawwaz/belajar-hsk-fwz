@@ -63,10 +63,20 @@ python kalender/build.py   # menulis public/kalender/index.html, public/kalender
 
 Bagian *Progres Mandarin* di kalender memakai dua sumber, keduanya opsional:
 
-- `GET /api/log` — tab log belajar di Google Sheet sebagai CSV (cache 10 menit; salinan lama dipakai bila Google gagal). Butuh `LOG_SHEET_ID`.
+- `GET /api/log` — tab log belajar di Google Sheet sebagai CSV (cache 10 menit). Butuh `LOG_SHEET_ID`. Bila database aktif, setiap versi yang berubah di-staging ke Postgres (lihat di bawah); bila Google gagal, dipakai snapshot terakhir dari database.
 - `GET /api/applog` — ringkasan harian latihan di aplikasi ini, 120 hari terakhir (WIB): jumlah sesi, jawaban, jawaban benar, dan skor mock test. Isi jawaban tidak ikut dikirim. Butuh `SUMMARY_USER_HASH` dan database.
 
 Kedua rute bisa dibaca siapa pun yang membuka situs, sama seperti halaman kalendernya.
+
+Tabel staging log Sheet (dibuat otomatis, `sheet_store.py`):
+
+- `hsk_sheet_snapshots` — CSV utuh setiap kali isinya berubah (riwayat, maks. 500 versi).
+- `hsk_sheet_log` — baris dari snapshot terbaru: `tanggal` (sudah diisi untuk baris tanpa tanggal), `bab`, `aktivitas`, `selesai`, `remark`, `hanzi_baru`, `kosakata`, `grammar`.
+
+```sql
+SELECT tanggal, count(*) FILTER (WHERE selesai) AS selesai
+FROM hsk_sheet_log GROUP BY tanggal ORDER BY tanggal DESC;
+```
 
 ```bash
 heroku config:set -a hsk-fwz LOG_SHEET_ID=<id-sheet> SUMMARY_USER_HASH=<ID ringkasan>
@@ -84,3 +94,4 @@ Data progress disimpan di tabel `hsk_sessions` (dibuat otomatis). Server hanya m
 - `kalender/` — sumber kalender: `data/events.json`, `template.html`, `build.py`
 - `server.py` — menyajikan `public/` (CSP per halaman), `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/log`, `GET /api/applog`
 - `progress_store.py` — penyimpanan progress di Postgres
+- `sheet_store.py` — staging log Google Sheet ke Postgres

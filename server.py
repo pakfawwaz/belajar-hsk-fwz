@@ -7,7 +7,7 @@
 - POST /api/grade  -> menilai terjemahan murid lewat OpenAI memakai env AI_KEY
 - POST /api/sync, /api/sync/reset -> sinkron progress belajar ke Postgres (opsional)
 - GET  /api/status -> memberi tahu frontend fitur apa yang aktif
-- GET  /api/log    -> log belajar dari Google Sheet (CSV, cache 10 menit) untuk kalender
+- GET  /api/log    -> log belajar dari Google Sheet (CSV, cache 10 menit, di-staging ke Postgres) untuk kalender
 - GET  /api/applog -> ringkasan harian latihan (tanpa isi jawaban) untuk kalender
 
 Env:
@@ -41,6 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import progress_store
+import sheet_store
 
 ROOT = Path(__file__).resolve().parent / "public"
 AI_KEY = os.environ.get("AI_KEY", "").strip()
@@ -135,6 +136,7 @@ _hits_lock = threading.Lock()
 SYNC_BODY = 256 * 1024
 SYNC_RATE_LIMIT = 300
 SYNC_READY = False  # diisi saat start jika database bisa dihubungi
+SHEET_DB_READY = False  # tabel staging log Sheet siap (lihat sheet_store.py)
 
 # Data untuk bagian Progres di kalender (keduanya opsional)
 def _summary_user_hash():
@@ -163,7 +165,9 @@ _sheet_lock = threading.Lock()
 
 
 def sheet_log():
-    """CSV tab log belajar. Mengembalikan (waktu_ambil, csv); salinan lama dipakai bila Google gagal."""
+    """CSV tab log belajar. Mengembalikan (waktu_ambil, csv).
+    Tiap pengambilan baru di-staging ke Postgres (sheet_store). Bila Google gagal, dipakai salinan
+    di memori, lalu snapshot terakhir di database (tetap ada setelah dyno restart)."""
     with _sheet_lock:
         if _sheet_cache["csv"] is not None and time.time() - _sheet_cache["at"] < LOG_TTL:
             return _sheet_cache["at"], _sheet_cache["csv"]
@@ -176,8 +180,21 @@ def sheet_log():
                 _sheet_cache.update(at=time.time(), csv=r.read().decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             print(f"sheet log error: {type(e).__name__}: {e}", flush=True)
+            if _sheet_cache["csv"] is None and SHEET_DB_READY:
+                snap = sheet_store.latest()
+                if snap:
+                    # simpan di memori dengan waktu sekarang supaya Google tidak dicoba di tiap permintaan
+                    _sheet_cache.update(at=time.time(), csv=snap[1])
+                    return snap
             if _sheet_cache["csv"] is None:
                 raise
+            return _sheet_cache["at"], _sheet_cache["csv"]
+        if SHEET_DB_READY:
+            try:
+                if sheet_store.store(_sheet_cache["csv"]):
+                    print("log Sheet berubah: snapshot baru di hsk_sheet_snapshots", flush=True)
+            except Exception as e:  # noqa: BLE001 — halaman tetap jalan dari salinan memori
+                print(f"sheet staging error: {type(e).__name__}: {e}", flush=True)
         return _sheet_cache["at"], _sheet_cache["csv"]
 
 
@@ -445,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def init_sync():
-    global SYNC_READY
+    global SYNC_READY, SHEET_DB_READY
     if not progress_store.enabled():
         print("Sinkron progress nonaktif (HSK_DB_URL/psycopg tidak ada)", flush=True)
         return
@@ -454,6 +471,12 @@ def init_sync():
         SYNC_READY = True
     except Exception as e:  # noqa: BLE001 — aplikasi tetap jalan tanpa sinkron
         print(f"Sinkron progress gagal diaktifkan: {type(e).__name__}", flush=True)
+        return
+    try:
+        sheet_store.init_db()
+        SHEET_DB_READY = True
+    except Exception as e:  # noqa: BLE001 — log Sheet tetap jalan dari memori
+        print(f"Staging log Sheet gagal diaktifkan: {type(e).__name__}", flush=True)
 
 
 if __name__ == "__main__":
