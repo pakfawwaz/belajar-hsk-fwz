@@ -9,6 +9,7 @@
 - GET  /api/status -> memberi tahu frontend fitur apa yang aktif
 - GET  /api/log    -> log belajar dari Google Sheet (CSV, cache 10 menit, di-staging ke Postgres) untuk kalender
 - GET  /api/applog -> ringkasan harian latihan (tanpa isi jawaban) untuk kalender
+- POST /api/log/add -> tambah baris log ke Google Sheet lewat Apps Script (halaman /catat/; hanya pemilik)
 
 Env:
   AI_KEY       API key OpenAI (wajib untuk penilaian AI)
@@ -19,12 +20,15 @@ Env:
   LOG_SHEET_TAB      nama tab log (default: HSK Update)
   SUMMARY_USER_HASH  "ID ringkasan" dari tab Progress (SHA-256 kode sinkron, bukan kodenya)
   kode_hsk           alternatif SUMMARY_USER_HASH: kode sinkron itu sendiri; server menghitung hash-nya
+  SHEET_WEBAPP_URL     URL Web app Apps Script (tools/sheet_webapp.gs) untuk menulis log
+  SHEET_WEBAPP_SECRET  rahasia bersama dengan Script Property SECRET di Apps Script itu
   PORT         diisi otomatis oleh Heroku
 """
 
 import base64
 import gzip
 import hashlib
+import hmac
 import json
 import mimetypes
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -162,6 +166,97 @@ LOG_TTL = 600            # detik; Google tidak dipanggil di setiap kunjungan
 LOG_RATE_LIMIT = 300     # per IP per jam, untuk /api/log dan /api/applog
 _sheet_cache = {"at": 0.0, "csv": None}
 _sheet_lock = threading.Lock()
+
+# Menulis log (halaman /catat/): Apps Script di Sheet menerima baris baru; server hanya meneruskan
+# permintaan dari pemilik (kode sinkron yang hash-nya sama dengan SUMMARY_USER_HASH).
+SHEET_WEBAPP_URL = os.environ.get("SHEET_WEBAPP_URL", "").strip()
+SHEET_WEBAPP_SECRET = os.environ.get("SHEET_WEBAPP_SECRET", "").strip()
+ADD_RATE_LIMIT = 60      # per IP per jam
+ADD_MAX_ROWS = 10
+ADD_FIELDS = {           # nama field -> panjang maksimal
+    "bab": 80, "aktivitas": 200, "remark": 300, "hanzi": 300, "kosakata": 500, "grammar": 300,
+}
+ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def log_add_ready():
+    return bool(SHEET_WEBAPP_URL.startswith("https://script.google.com/") and SHEET_WEBAPP_SECRET
+                and SUMMARY_USER_HASH)
+
+
+def _is_owner(code):
+    try:
+        h = progress_store._user_hash(str(code or "").strip().upper())
+    except progress_store.SyncError:
+        return False
+    return hmac.compare_digest(h, SUMMARY_USER_HASH)
+
+
+def _clean_log_rows(rows):
+    """Validasi baris dari form; tanggal ISO -> dd/mm/yyyy seperti di Sheet."""
+    if not isinstance(rows, list) or not 1 <= len(rows) <= ADD_MAX_ROWS:
+        raise UserError("Isi 1–%d baris." % ADD_MAX_ROWS)
+    out = []
+    for r in rows:
+        if not isinstance(r, dict):
+            raise UserError("Format baris tidak valid.")
+        m = ISO_DATE.match(str(r.get("tanggal", "")))
+        if not m:
+            raise UserError("Tanggal wajib diisi.")
+        y, mo, d = map(int, m.groups())
+        try:
+            time.strptime(f"{y:04d}-{mo:02d}-{d:02d}", "%Y-%m-%d")
+        except ValueError:
+            raise UserError("Tanggal tidak valid.")
+        if not 2020 <= y <= 2100:
+            raise UserError("Tahun tidak valid.")
+        row = {"tanggal": f"{d:02d}/{mo:02d}/{y:04d}", "selesai": r.get("selesai") is True}
+        for k, n in ADD_FIELDS.items():
+            v = r.get(k, "")
+            row[k] = " ".join(str(v if v is not None else "").split())[:n]
+        if not (row["bab"] or row["aktivitas"]):
+            raise UserError("Isi Bab atau Aktivitas.")
+        out.append(row)
+    return out
+
+
+def _clean_check(c):
+    """{tanggal: YYYY-MM-DD atau dd/mm/yyyy, aktivitas} untuk mencentang rencana yang sudah dikerjakan."""
+    if not isinstance(c, dict):
+        raise UserError("Format tidak valid.")
+    t = str(c.get("tanggal", "")).strip()
+    m = ISO_DATE.match(t)
+    if m:
+        t = "%s/%s/%s" % (m.group(3), m.group(2), m.group(1))
+    if not re.match(r"^\d{1,2}/\d{1,2}/\d{2,4}$", t):
+        raise UserError("Tanggal tidak valid.")
+    a = " ".join(str(c.get("aktivitas", "")).split())[:ADD_FIELDS["aktivitas"]]
+    if not a:
+        raise UserError("Aktivitas kosong.")
+    return {"tanggal": t, "aktivitas": a}
+
+
+def sheet_append(rows=None, check=None):
+    """Kirim baris baru (rows) atau centang (check) ke Apps Script.
+    Apps Script menjawab 302 -> GET googleusercontent (diikuti urllib)."""
+    body = {"secret": SHEET_WEBAPP_SECRET, "tab": LOG_SHEET_TAB}
+    body.update({"check": check} if check else {"rows": rows})
+    body = json.dumps(body).encode()
+    req = urllib.request.Request(SHEET_WEBAPP_URL, data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=UPSTREAM_TIMEOUT) as r:
+        raw = r.read().decode("utf-8", "replace")
+    try:
+        res = json.loads(raw)
+    except json.JSONDecodeError:
+        raise RuntimeError("jawaban Apps Script bukan JSON (deploy 'Anyone'?)")
+    if not res.get("ok"):
+        if res.get("error") == "notfound":
+            raise UserError("Rencana itu tidak ditemukan di Sheet (mungkin sudah dicentang).")
+        raise RuntimeError(f"Apps Script menolak: {res.get('error')}")
+    with _sheet_lock:
+        _sheet_cache["at"] = 0.0  # ambil ulang CSV di permintaan /api/log berikutnya
+    return {"ok": True, "added": res.get("added", 0), "row": res.get("row")}
 
 
 def sheet_log():
@@ -333,7 +428,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?", 1)[0]
         if path == "/api/status":
-            return self._send(200, {"ai": bool(AI_KEY), "sync": SYNC_READY}, head=head)
+            return self._send(200, {"ai": bool(AI_KEY), "sync": SYNC_READY, "logAdd": log_add_ready()}, head=head)
         if path == "/api/log":
             return self._log(head)
         if path == "/api/applog":
@@ -413,6 +508,27 @@ class Handler(BaseHTTPRequestHandler):
             print(f"summary error: {type(e).__name__}", flush=True)
             return self._send(502, {"error": "Penyimpanan sedang bermasalah, coba lagi."}, head=head)
 
+    def _log_add(self):
+        """Tambah baris log belajar ke Google Sheet. Hanya untuk perangkat dengan kode sinkron pemilik."""
+        if not log_add_ready():
+            return self._send(503, {"error": "Catat log belum diatur di server."})
+        if rate_limited(self._client_ip(), "logadd", ADD_RATE_LIMIT):
+            return self._send(429, {"error": "Terlalu banyak permintaan, coba lagi nanti."})
+        payload = self._read_json(MAX_BODY * 4)
+        if payload is None:
+            return
+        if not _is_owner(payload.get("code")):
+            return self._send(403, {"error": "Kode sinkron di perangkat ini bukan milik pemilik log."})
+        try:
+            if payload.get("check") is not None:
+                return self._send(200, sheet_append(check=_clean_check(payload["check"])))
+            return self._send(200, sheet_append(rows=_clean_log_rows(payload.get("rows"))))
+        except UserError as e:
+            return self._send(400, {"error": str(e)})
+        except Exception as e:  # noqa: BLE001
+            print(f"log add error: {type(e).__name__}: {e}", flush=True)
+            return self._send(502, {"error": "Gagal menulis ke Google Sheet, coba lagi."})
+
     def _sync(self, path):
         if not SYNC_READY:
             return self._send(503, {"error": "Sinkron progress belum aktif."})
@@ -439,6 +555,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path in ("/api/sync", "/api/sync/reset"):
             return self._sync(path)
+        if path == "/api/log/add":
+            return self._log_add()
         if path != "/api/grade":
             return self._send(404, {"error": "Not found"})
         if not AI_KEY:

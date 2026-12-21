@@ -3,7 +3,7 @@
 // /api/* tidak pernah di-cache.
 const CACHE = "hsk-v3";
 const AUDIO = "hsk-audio";
-const CORE = ["/", "/hsk1/", "/kalender/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CORE = ["/", "/hsk1/", "/kalender/", "/catat/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

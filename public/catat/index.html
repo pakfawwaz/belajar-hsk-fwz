@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c8433a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
+<title>Catat belajar · Belajar Mandarin</title>
+<style>
+  :root {
+    --bg: #f7f3ee; --card: #ffffff; --ink: #2a2522; --muted: #8a817a;
+    --line: #e6ddd3; --accent: #c8433a; --accent-soft: #fbe9e6; --ok: #2f7d4f; --ok-soft: #e4f3ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1917; --card: #26221f; --ink: #f1ebe5; --muted: #a39a92;
+      --line: #3a342f; --accent: #e8665c; --accent-soft: #3a2422; --ok: #6cc596; --ok-soft: #1f3328;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 48px; }
+  .home { color: var(--muted); text-decoration: none; font-size: 15px; }
+  h1 { font-size: 24px; margin: 14px 0 4px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 26px 0 8px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 18px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=date], textarea {
+    width: 100%; font: inherit; font-size: 16px; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 1px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 160px; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font: inherit; font-size: 14px; color: var(--ink); background: transparent; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 15px; padding: 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .go {
+    width: 100%; margin-top: 18px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 13px;
+  }
+  .go:disabled { opacity: .55; cursor: default; }
+  .msg { margin: 10px 0 0; font-size: 14px; min-height: 1.4em; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--accent); }
+  .note { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; }
+  .note a { color: var(--accent); }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  ul.list li:first-child { border-top: 0; }
+  .d { color: var(--muted); font-size: 13px; width: 78px; flex: none; }
+  .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .st { flex: none; font-size: 13px; color: var(--muted); }
+  .st.done { color: var(--ok); }
+  .tick {
+    flex: none; font: inherit; font-size: 13px; cursor: pointer; color: var(--ok); background: var(--ok-soft);
+    border: 0; border-radius: 999px; padding: 5px 10px;
+  }
+  .tick:disabled { opacity: .55; cursor: default; }
+  .empty { color: var(--muted); font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; gap: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="/">← Beranda</a> · <a class="home" href="/kalender/#progres">Kalender</a>
+  <h1>Catat belajar</h1>
+  <p class="sub">Baris baru langsung masuk ke tab log di Google Sheet.</p>
+
+  <div class="note" id="warn" hidden></div>
+
+  <form class="box" id="f" novalidate>
+    <div class="row2">
+      <div>
+        <label for="aktivitas">Aktivitas</label>
+        <input type="text" id="aktivitas" maxlength="200" autocomplete="off" placeholder="mis. Bab 2 HSK2" required>
+      </div>
+      <div>
+        <label for="tanggal">Tanggal</label>
+        <input type="date" id="tanggal" required>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <label>Status</label>
+    <div class="seg" role="group" aria-label="Status">
+      <button type="button" id="sDone" aria-pressed="true">✓ Sudah dikerjakan</button>
+      <button type="button" id="sPlan" aria-pressed="false">○ Rencana</button>
+    </div>
+
+    <details id="more">
+      <summary>Detail (opsional): bab, catatan, hanzi, kosakata, grammar</summary>
+      <label for="bab">Bab <small>kolom Bab</small></label>
+      <input type="text" id="bab" maxlength="80" autocomplete="off">
+      <label for="remark">Catatan <small>kolom Remark</small></label>
+      <input type="text" id="remark" maxlength="300" autocomplete="off">
+      <label for="hanzi">Hanzi baru</label>
+      <textarea id="hanzi" maxlength="300"></textarea>
+      <label for="kosakata">Kosakata</label>
+      <textarea id="kosakata" maxlength="500"></textarea>
+      <label for="grammar">Grammar</label>
+      <textarea id="grammar" maxlength="300"></textarea>
+    </details>
+
+    <button class="go" id="send" type="submit">Simpan ke Sheet</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <h2>Rencana belum dicentang</h2>
+  <div class="box"><ul class="list" id="plans"><li class="empty">Memuat…</li></ul></div>
+
+  <h2>Catatan terakhir</h2>
+  <div class="box"><ul class="list" id="recent"><li class="empty">Memuat…</li></ul></div>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const CODE_RE = /^HSK(-[A-Z2-9]{4}){4}$/;
+const pad = (n) => String(n).padStart(2, "0");
+const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+let done = true;
+let rows = []; // baris log: {d: "YYYY-MM-DD", raw: "dd/mm/yyyy", a, bab, ok}
+
+function syncCode() {
+  try {
+    const p = JSON.parse(localStorage.getItem("hsk1fc_prog") || "null");
+    return p && CODE_RE.test(p.code) ? p.code : "";
+  } catch { return ""; }
+}
+
+function warn(html) { $("warn").innerHTML = html; $("warn").hidden = false; }
+
+function setDone(v) {
+  done = v;
+  $("sDone").setAttribute("aria-pressed", String(v));
+  $("sPlan").setAttribute("aria-pressed", String(!v));
+}
+
+function say(text, kind) { $("msg").textContent = text; $("msg").className = "msg " + (kind || ""); }
+
+/* CSV dengan tanda kutip (format ekspor Google Sheet) */
+function parseCSV(text) {
+  const out = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cur); out.push(row); row = []; cur = "";
+    } else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+
+function toRows(csv) {
+  const t = parseCSV(csv);
+  if (!t.length) return [];
+  const head = t[0].map((h) => h.trim().toLowerCase());
+  const col = (re, d) => { const i = head.findIndex((h) => re.test(h)); return i < 0 ? d : i; };
+  const cT = col(/tanggal|date/, 0), cB = col(/^bab|chapter/, 1), cA = col(/aktivitas|activity/, 2), cC = col(/check|selesai/, 3);
+  const out = []; let last = null, lastY = 0;
+  for (const r of t.slice(1)) {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec((r[cT] || "").trim());
+    if (m) {
+      let y = +m[3]; if (y < 2000) y = lastY || new Date().getFullYear();
+      lastY = y; last = { d: `${y}-${pad(+m[2])}-${pad(+m[1])}`, raw: r[cT].trim() };
+    }
+    const a = (r[cA] || "").trim(), bab = (r[cB] || "").trim();
+    if (!last || !(a || bab)) continue;
+    out.push({ d: last.d, raw: last.raw, a, bab, ok: /^true$/i.test((r[cC] || "").trim()) });
+  }
+  return out;
+}
+
+const fmtDate = (iso) => { const d = new Date(iso + "T00:00:00"); return `${HARI[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`; };
+
+function li(r, withTick) {
+  const el = document.createElement("li");
+  const d = document.createElement("span"); d.className = "d"; d.textContent = fmtDate(r.d);
+  const t = document.createElement("span"); t.className = "t"; t.textContent = r.a || ("Bab " + r.bab);
+  el.append(d, t);
+  if (withTick) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "tick"; b.textContent = "Selesai ✓";
+    b.addEventListener("click", () => tick(r, b));
+    el.append(b);
+  } else {
+    const s = document.createElement("span"); s.className = "st" + (r.ok ? " done" : ""); s.textContent = r.ok ? "✓" : "○";
+    el.append(s);
+  }
+  return el;
+}
+
+function fill(id, items, withTick, empty) {
+  const ul = $(id); ul.textContent = "";
+  if (!items.length) { const e = document.createElement("li"); e.className = "empty"; e.textContent = empty; ul.append(e); return; }
+  for (const r of items) ul.append(li(r, withTick));
+}
+
+function render() {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); // rencana 30 hari terakhir
+  const plans = rows.filter((r) => !r.ok && r.d >= since).slice(-8).reverse();
+  fill("plans", plans, !!code, "Tidak ada rencana tertunda dalam 30 hari terakhir.");
+  fill("recent", rows.slice(-8).reverse(), false, "Belum ada catatan.");
+  chips();
+}
+
+/* Saran aktivitas: bab HSK 2 yang sedang/berikutnya dikerjakan, plus aktivitas yang sering dipakai */
+function chips() {
+  const box = $("chips"); box.textContent = "";
+  const list = [];
+  const BAB = /\bbab\s*(\d+)\s*(?:buku\s*)?hsk\s*2\b/i;
+  const num = (r) => { const m = BAB.exec(r.a); return m ? +m[1] : 0; };
+  const bab = Math.max(0, ...rows.map(num));
+  const babDone = bab > 0 && rows.some((r) => num(r) === bab && r.ok);
+  list.push(`Bab ${bab === 0 ? 1 : babDone ? Math.min(bab + 1, 15) : bab} HSK2`);
+  list.push("Tambah Kosa Kata", "Tulis Hanzi Baru", "Latihan aplikasi", "Mock test");
+  for (const s of list) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = s;
+    b.addEventListener("click", () => { $("aktivitas").value = s; $("aktivitas").focus(); });
+    box.append(b);
+  }
+}
+
+async function post(body) {
+  const r = await fetch("/api/log/add", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, ...body }),
+  });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error(j.error || "Gagal (" + r.status + ")");
+  return j;
+}
+
+async function tick(r, btn) {
+  btn.disabled = true; btn.textContent = "…";
+  try {
+    await post({ check: { tanggal: r.raw, aktivitas: r.a } });
+    r.ok = true; render();
+    say(`“${r.a}” (${fmtDate(r.d)}) dicentang.`, "ok");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Selesai ✓";
+    say(e.message, "err");
+  }
+}
+
+$("f").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const row = {
+    tanggal: $("tanggal").value, aktivitas: $("aktivitas").value.trim(), selesai: done,
+    bab: $("bab").value.trim(), remark: $("remark").value.trim(),
+    hanzi: $("hanzi").value.trim(), kosakata: $("kosakata").value.trim(), grammar: $("grammar").value.trim(),
+  };
+  if (!row.tanggal) return say("Isi tanggal.", "err");
+  if (!row.aktivitas && !row.bab) { $("aktivitas").focus(); return say("Isi aktivitas.", "err"); }
+  $("send").disabled = true; say("Menyimpan…");
+  try {
+    await post({ rows: [row] });
+    const [y, m, d] = row.tanggal.split("-");
+    rows.push({ d: row.tanggal, raw: `${d}/${m}/${y}`, a: row.aktivitas, bab: row.bab, ok: done });
+    rows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    render();
+    for (const id of ["aktivitas", "bab", "remark", "hanzi", "kosakata", "grammar"]) $(id).value = "";
+    say(`Tersimpan: ${row.aktivitas || "Bab " + row.bab} (${fmtDate(row.tanggal)}, ${done ? "selesai" : "rencana"}).`, "ok");
+  } catch (e) {
+    say(e.message, "err");
+  } finally {
+    $("send").disabled = !code || !ready;
+  }
+});
+
+$("sDone").addEventListener("click", () => setDone(true));
+$("sPlan").addEventListener("click", () => setDone(false));
+$("tanggal").value = isoToday();
+
+const code = syncCode();
+let ready = false;
+
+(async () => {
+  if (!code) {
+    warn('Perangkat ini belum punya kode sinkron. Buka <a href="/hsk1/">HSK 1</a> → tab Progress → Sinkron, lalu masukkan kode Anda. Setelah itu kembali ke halaman ini.');
+  }
+  try {
+    const s = await (await fetch("/api/status")).json();
+    ready = !!s.logAdd;
+    if (!ready) warn("Fitur catat belum diatur di server (config var SHEET_WEBAPP_URL dan SHEET_WEBAPP_SECRET). Lihat README.");
+  } catch { warn("Server tidak bisa dihubungi."); }
+  $("send").disabled = !code || !ready;
+  try {
+    const r = await fetch("/api/log");
+    if (!r.ok) throw new Error();
+    rows = toRows(await r.text());
+  } catch {
+    $("plans").innerHTML = '<li class="empty">Log belum bisa dimuat.</li>';
+    $("recent").innerHTML = '<li class="empty">Log belum bisa dimuat.</li>';
+    chips();
+    return;
+  }
+  render();
+})();
+
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+</script>
+</body>
+</html>

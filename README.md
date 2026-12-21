@@ -52,6 +52,8 @@ Config vars:
 | `kode_hsk` | tidak | Alternatif `SUMMARY_USER_HASH`: kode sinkron Anda; server menghitung hash-nya sendiri. Perbarui bila memakai **Ganti kode**. |
 | `LOG_SHEET_ID` | tidak | ID Google Sheet log belajar (dibagikan "siapa saja yang punya link"). Mengaktifkan log Sheet di kalender. |
 | `LOG_SHEET_TAB` | tidak | Nama tab log, default `HSK Update` |
+| `SHEET_WEBAPP_URL` | tidak | URL Web app Apps Script (`tools/sheet_webapp.gs`, berakhiran `/exec`). Mengaktifkan halaman **Catat belajar**. |
+| `SHEET_WEBAPP_SECRET` | tidak | String acak panjang, sama dengan Script Property `SECRET` di Apps Script itu |
 
 ### Kalender & progres belajar
 
@@ -86,12 +88,29 @@ Tombol **Ganti kode** di tab Progress membuat kode sinkron baru, memindahkan sem
 
 Data progress disimpan di tabel `hsk_sessions` (dibuat otomatis). Server hanya menyimpan **hash** dari kode sinkron.
 
+### Catat belajar (`/catat/`)
+
+Form untuk menambah baris log (aktivitas, tanggal, sudah dikerjakan / rencana, detail opsional) dan mencentang rencana yang sudah dikerjakan. Penulisan lewat `POST /api/log/add` → Apps Script yang terpasang di Sheet; server tidak butuh kredensial Google.
+
+Hanya pemilik yang bisa menulis: permintaan harus membawa kode sinkron dari perangkat itu (diambil dari aplikasi HSK 1), dan hash-nya harus sama dengan `SUMMARY_USER_HASH` / `kode_hsk`. Jadi buka HSK 1 → Progress → Sinkron dengan kode Anda di setiap perangkat yang dipakai untuk mencatat.
+
+Pasang sekali:
+
+1. Buka Sheet log → **Ekstensi → Apps Script**. Ganti isi `Code.gs` dengan `tools/sheet_webapp.gs`, simpan.
+2. **Project Settings → Script Properties → Add script property**: `SECRET` = string acak panjang.
+3. **Deploy → New deployment → Web app**, *Execute as: Me*, *Who has access: Anyone*. Izinkan akses, salin URL `/exec`.
+4. Config var Heroku: `SHEET_WEBAPP_URL` = URL tadi, `SHEET_WEBAPP_SECRET` = string yang sama dengan `SECRET`.
+
+Setelah mengubah `sheet_webapp.gs`: **Deploy → Manage deployments → Edit → Version: New version** (URL tetap).
+
 ## Struktur
 
 - `public/index.html` — Beranda
 - `public/hsk1/index.html` — seluruh aplikasi HSK 1 (data kosakata & percakapan ada di dalamnya)
+- `public/catat/index.html` — form catat belajar (menulis ke Google Sheet)
 - `public/kalender/` — hasil build kalender (jangan diedit langsung)
 - `kalender/` — sumber kalender: `data/events.json`, `template.html`, `build.py`
-- `server.py` — menyajikan `public/` (CSP per halaman), `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/log`, `GET /api/applog`
+- `server.py` — menyajikan `public/` (CSP per halaman), `POST /api/grade` (proxy ke OpenAI), `POST /api/sync` & `/api/sync/reset`, `GET /api/log`, `GET /api/applog`, `POST /api/log/add`
 - `progress_store.py` — penyimpanan progress di Postgres
 - `sheet_store.py` — staging log Google Sheet ke Postgres
+- `tools/sheet_webapp.gs` — Apps Script penerima log, dipasang di Google Sheet

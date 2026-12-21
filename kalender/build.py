@@ -23,7 +23,9 @@ ICS_LINK = (
 HEADER_ANCHOR = '<header class="band">'
 HOME_LINK = (
     '<nav class="band" style="padding-bottom:0"><div class="wrap">'
-    '<a href="/" style="color:var(--mut);text-decoration:none;font-size:15px">← Beranda</a></div></nav>\n'
+    '<a href="/" style="color:var(--mut);text-decoration:none;font-size:15px">← Beranda</a> '
+    '<a href="/catat/" style="float:right;color:var(--mut);text-decoration:none;font-size:15px">✎ Catat belajar</a>'
+    '</div></nav>\n'
 )
 
 
